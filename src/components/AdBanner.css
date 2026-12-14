@@ -1,0 +1,161 @@
+/* ============================================================
+   AD BANNER — Warm Editorial Healthric Styling
+   ============================================================ */
+
+.ad-banner {
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-xl, 12px);
+  background: var(--surface-1, #FFFFFF);
+  border: 1px solid var(--surface-border, rgba(43, 38, 32, 0.1));
+  box-shadow: 0 2px 10px rgba(43, 38, 32, 0.04);
+  animation: adFadeIn 0.3s ease-out;
+}
+
+@keyframes adFadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Sizes ──────────────────────────────────────────────── */
+.ad-banner--small {
+  max-height: 60px;
+}
+
+.ad-banner--standard {
+  max-height: 90px;
+}
+
+.ad-banner--large {
+  max-height: 120px;
+}
+
+/* ── Positions ──────────────────────────────────────────── */
+.ad-banner--top {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  border-radius: 0 0 var(--radius-xl, 12px) var(--radius-xl, 12px);
+  margin-bottom: 20px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.ad-banner--bottom {
+  position: sticky;
+  bottom: 0;
+  z-index: 50;
+  border-radius: var(--radius-xl, 12px) var(--radius-xl, 12px) 0 0;
+  margin-top: 24px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.ad-banner--inline {
+  margin: 20px 0;
+}
+
+/* ── Placeholder (house ad / fallback) ──────────────────── */
+.ad-banner__placeholder {
+  display: flex;
+  align-items: center;
+  padding: 10px 18px;
+  gap: 14px;
+  min-height: 54px;
+}
+
+.ad-banner__label {
+  font-family: var(--font-sans, sans-serif);
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--steel, #8B8D8A);
+  background: var(--surface-2, #F5F3EE);
+  padding: 3px 7px;
+  border: 1px solid rgba(43, 38, 32, 0.1);
+  border-radius: 4px;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.ad-banner__content {
+  flex: 1;
+  min-width: 0;
+}
+
+.ad-banner__promo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ad-banner__promo-icon {
+  font-size: 22px;
+  flex-shrink: 0;
+}
+
+.ad-banner__promo-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ad-banner__promo-text strong {
+  font-family: var(--font-sans, sans-serif);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink, #2B2620);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ad-banner__promo-text span {
+  font-family: var(--font-sans, sans-serif);
+  font-size: 11px;
+  color: var(--steel-dark, #5C5E5A);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ad-banner__promo-cta {
+  flex-shrink: 0;
+  padding: 7px 16px;
+  font-family: var(--font-sans, sans-serif);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--paper, #F1EEE6);
+  background: var(--ink, #2B2620);
+  border-radius: var(--radius-full, 9999px);
+  text-decoration: none;
+  transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  white-space: nowrap;
+}
+
+.ad-banner__promo-cta:hover {
+  background: var(--gold, #C68A2E);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(198, 138, 46, 0.25);
+}
+
+/* ── Responsive ─────────────────────────────────────────── */
+@media (max-width: 600px) {
+  .ad-banner__placeholder {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .ad-banner__promo-text span {
+    display: none;
+  }
+
+  .ad-banner__promo-cta {
+    padding: 5px 12px;
+    font-size: 11px;
+  }
+}

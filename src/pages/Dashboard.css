@@ -1,0 +1,549 @@
+/* ============================================================
+   DASHBOARD — Premium glassmorphic home experience
+   ============================================================ */
+
+.dash {
+  max-width: 1100px;
+  margin: 0 auto;
+  animation: fadeIn 0.4s ease;
+}
+
+/* ── Header ──────────────────────────────────────────────── */
+.dash__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 32px;
+  animation: fadeInUp 0.5s ease-out;
+}
+
+.dash__greeting {
+  font-family: var(--font-serif);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.2;
+  /* Gradient text effect on name */
+  background: linear-gradient(135deg, var(--ink) 40%, var(--gold) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.dash__date {
+  font-size: 14px;
+  color: var(--steel);
+  margin-top: 4px;
+  -webkit-text-fill-color: var(--steel);
+}
+
+/* ── Hero grid (calorie ring + macros) ───────────────────── */
+.dash__hero-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 24px;
+  margin-bottom: 32px;
+}
+
+/* Glassmorphic calorie card */
+.dash__calorie-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-2xl);
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  box-shadow: var(--shadow-glass);
+  position: relative;
+  overflow: hidden;
+  animation: scaleSpring 0.6s ease-out;
+}
+
+/* Gradient border accent glow behind the card */
+.dash__calorie-card::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: var(--gradient-ring);
+  z-index: -1;
+  opacity: 0.3;
+  filter: blur(12px);
+  animation: gradientShift 6s ease infinite;
+  background-size: 200% 200%;
+}
+
+.dash__calorie-meta {
+  text-align: center;
+}
+
+.dash__remaining {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--steel-dark);
+  animation: countUp 0.5s ease-out 0.3s both;
+}
+
+/* ── Macro stat grid with staggered entrance ─────────────── */
+.dash__macro-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.dash__macro-grid > * {
+  opacity: 0;
+  animation: fadeInUp 0.5s ease-out forwards;
+}
+
+.dash__macro-grid > *:nth-child(1) { animation-delay: 0.08s; }
+.dash__macro-grid > *:nth-child(2) { animation-delay: 0.14s; }
+.dash__macro-grid > *:nth-child(3) { animation-delay: 0.20s; }
+.dash__macro-grid > *:nth-child(4) { animation-delay: 0.26s; }
+
+/* ── Section styling ─────────────────────────────────────── */
+.dash__section {
+  margin-bottom: 32px;
+  opacity: 0;
+  animation: fadeInUp 0.5s ease-out forwards;
+}
+
+.dash__section:nth-of-type(1) { animation-delay: 0.1s; }
+.dash__section:nth-of-type(2) { animation-delay: 0.2s; }
+.dash__section:nth-of-type(3) { animation-delay: 0.3s; }
+
+.dash__section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.dash__section-title {
+  font-family: var(--font-dashboard);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 16px;
+}
+
+.dash__section-header .dash__section-title {
+  margin-bottom: 0;
+}
+
+.dash__meal-count {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--steel);
+  background: var(--surface-2);
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+}
+
+/* ── Water tracker — glass bubbles ───────────────────────── */
+.dash__water-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-xl);
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  box-shadow: var(--shadow-glass);
+}
+
+.dash__water-glasses {
+  display: flex;
+  gap: 6px;
+}
+
+.dash__water-glass {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1.5px solid var(--surface-border);
+  background: var(--surface-2);
+  cursor: pointer;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--spring);
+  opacity: 0.35;
+  position: relative;
+  overflow: hidden;
+}
+
+.dash__water-glass--filled {
+  opacity: 1;
+  background: var(--accent-blue-bg);
+  border-color: var(--accent-blue);
+  transform: scale(1.08);
+  box-shadow: var(--glow-blue);
+  animation: bounceIn 0.4s ease-out;
+}
+
+/* Ripple effect on water glass */
+.dash__water-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: rgba(59, 130, 246, 0.3);
+  transform: scale(0);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dash__water-glass--filled::after {
+  animation: ripple 0.6s ease-out;
+}
+
+.dash__water-glass:hover {
+  transform: scale(1.15);
+  opacity: 0.8;
+  border-color: var(--accent-blue);
+}
+
+.dash__water-count {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--steel-dark);
+  white-space: nowrap;
+}
+
+/* ── Chart card — glassmorphic ───────────────────────────── */
+.dash__chart-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-xl);
+  padding: 20px;
+  box-shadow: var(--shadow-glass);
+}
+
+/* ── Meals list with stagger ─────────────────────────────── */
+.dash__meals-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dash__meals-list > * {
+  opacity: 0;
+  animation: slideInLeft 0.4s ease-out forwards;
+}
+
+.dash__meals-list > *:nth-child(1) { animation-delay: 0.05s; }
+.dash__meals-list > *:nth-child(2) { animation-delay: 0.1s; }
+.dash__meals-list > *:nth-child(3) { animation-delay: 0.15s; }
+.dash__meals-list > *:nth-child(4) { animation-delay: 0.2s; }
+.dash__meals-list > *:nth-child(5) { animation-delay: 0.25s; }
+
+/* ── Empty state ─────────────────────────────────────────── */
+.dash__empty-meals {
+  text-align: center;
+  padding: 48px 24px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 2px dashed var(--glass-border);
+  border-radius: var(--radius-2xl);
+  animation: fadeInUp 0.5s ease-out;
+}
+
+.dash__empty-icon {
+  font-size: 48px;
+  margin-bottom: 12px;
+  animation: floatY 3s ease-in-out infinite;
+}
+
+.dash__empty-meals h3 {
+  font-family: var(--font-dashboard);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+
+.dash__empty-meals p {
+  font-size: 14px;
+  color: var(--steel);
+  margin-bottom: 20px;
+}
+
+/* ── Skeleton loading shimmer ────────────────────────────── */
+.dash__loading {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-height: 400px;
+  padding: 24px 0;
+}
+
+.dash__skeleton-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dash__skeleton-greeting {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dash__skeleton-line {
+  height: 14px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg,
+    var(--surface-2) 25%,
+    var(--surface-1) 50%,
+    var(--surface-2) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+.dash__skeleton-line--heading {
+  height: 28px;
+  width: 220px;
+}
+
+.dash__skeleton-line--sub {
+  width: 160px;
+}
+
+.dash__skeleton-line--btn {
+  width: 120px;
+  height: 40px;
+  border-radius: var(--radius-lg);
+}
+
+.dash__skeleton-hero {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 24px;
+}
+
+.dash__skeleton-ring {
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: linear-gradient(90deg,
+    var(--surface-2) 25%,
+    var(--surface-1) 50%,
+    var(--surface-2) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+  margin: 0 auto;
+}
+
+.dash__skeleton-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.dash__skeleton-card {
+  height: 100px;
+  border-radius: var(--radius-xl);
+  background: linear-gradient(90deg,
+    var(--surface-2) 25%,
+    var(--surface-1) 50%,
+    var(--surface-2) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+.dash__skeleton-card:nth-child(2) { animation-delay: 0.1s; }
+.dash__skeleton-card:nth-child(3) { animation-delay: 0.2s; }
+.dash__skeleton-card:nth-child(4) { animation-delay: 0.3s; }
+
+.dash__skeleton-bar {
+  height: 200px;
+  border-radius: var(--radius-xl);
+  background: linear-gradient(90deg,
+    var(--surface-2) 25%,
+    var(--surface-1) 50%,
+    var(--surface-2) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+/* Legacy spinner fallback (kept for non-skeleton contexts) */
+.dash__loading-spinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid var(--surface-border);
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+/* ── Responsive ──────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .dash__hero-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dash__calorie-card {
+    flex-direction: row;
+    padding: 24px;
+    gap: 24px;
+  }
+
+  .dash__skeleton-hero {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .dash__header {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .dash__header-actions {
+    width: 100%;
+    display: flex;
+    gap: 8px;
+  }
+
+  .dash__header-actions button {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .dash__referral-banner {
+    flex-direction: column;
+    align-items: flex-start !important;
+    gap: 0.6rem;
+  }
+
+  .dash__greeting {
+    font-size: 22px;
+  }
+
+  .dash__macro-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dash__calorie-card {
+    flex-direction: column;
+  }
+
+  .dash__water-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .dash__water-glasses {
+    flex-wrap: wrap;
+  }
+
+  .dash__skeleton-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── Smart Tools & Games Grid ───────────────────────────── */
+.dash__tools-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.dash-tool-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-xl);
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.dash-tool-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(198, 138, 46, 0.4);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.dash-tool-card__icon-wrap {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  flex-shrink: 0;
+}
+
+.dash-tool-card__icon-wrap--gold {
+  background: rgba(198, 138, 46, 0.15);
+  border: 1px solid rgba(198, 138, 46, 0.3);
+}
+
+.dash-tool-card__icon-wrap--blue {
+  background: rgba(56, 139, 253, 0.15);
+  border: 1px solid rgba(56, 139, 253, 0.3);
+}
+
+.dash-tool-card__icon-wrap--purple {
+  background: rgba(163, 113, 247, 0.15);
+  border: 1px solid rgba(163, 113, 247, 0.3);
+}
+
+.dash-tool-card__icon-wrap--red {
+  background: rgba(255, 82, 82, 0.15);
+  border: 1px solid rgba(255, 82, 82, 0.3);
+}
+
+.dash-tool-card__content {
+  flex: 1;
+}
+
+.dash-tool-card__title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--chalk);
+  margin-bottom: 2px;
+}
+
+.dash-tool-card__desc {
+  font-size: 12px;
+  color: var(--steel);
+  line-height: 1.4;
+  margin: 0;
+}
+
+.dash-tool-card__arrow {
+  color: var(--steel);
+  font-size: 16px;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.dash-tool-card:hover .dash-tool-card__arrow {
+  transform: translateX(4px);
+  color: var(--gold);
+}

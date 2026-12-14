@@ -1,0 +1,141 @@
+/* ── Button — Premium editorial with micro-animations ──────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 12px 24px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  border-radius: var(--radius-xl);
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  white-space: nowrap;
+  user-select: none;
+  text-decoration: none;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Shimmer sweep on hover */
+.btn::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: var(--gradient-shimmer);
+  transition: left 0.5s ease;
+  pointer-events: none;
+}
+
+.btn:hover::after {
+  left: 100%;
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn:disabled::after {
+  display: none;
+}
+
+/* Primary — dark ink fill with hover glow */
+.btn--primary {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: var(--gold);
+  border-color: var(--gold);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(198, 138, 46, 0.3);
+}
+
+/* Secondary — outlined with fill on hover */
+.btn--secondary {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+.btn--secondary:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--paper);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(43, 38, 32, 0.15);
+}
+
+/* Ghost — underline link style */
+.btn--ghost {
+  background: transparent;
+  color: var(--steel-dark);
+  border: none;
+  padding: 8px 4px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-size: 14px;
+}
+
+.btn--ghost::after {
+  display: none;
+}
+
+.btn--ghost:hover:not(:disabled) {
+  color: var(--gold);
+}
+
+/* Danger */
+.btn--danger {
+  background: var(--chili);
+  color: var(--paper);
+  border-color: var(--chili);
+}
+
+.btn--danger:hover:not(:disabled) {
+  background: #8A2F23;
+  border-color: #8A2F23;
+  transform: translateY(-1px);
+  box-shadow: var(--glow-chili);
+}
+
+/* Sizes */
+.btn--sm {
+  padding: 8px 16px;
+  font-size: 13px;
+}
+
+.btn--lg {
+  padding: 15px 28px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* Full width */
+.btn--full {
+  width: 100%;
+  text-align: center;
+}
+
+/* Loading spinner */
+.btn__spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: currentColor;
+  animation: spin 0.7s linear infinite;
+}

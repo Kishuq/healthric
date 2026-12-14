@@ -1,0 +1,35 @@
+/* ============================================================
+   DASHBOARD LAYOUT — sidebar + main
+   ============================================================ */
+
+.dashboard-layout {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--surface-0);
+  font-family: var(--font-dashboard);
+}
+
+.dashboard-main {
+  flex: 1;
+  margin-left: var(--sidebar-width);
+  min-height: 100vh;
+  min-height: 100dvh;
+  transition: margin-left 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  padding: 32px;
+  padding-bottom: 48px;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.dashboard-layout--collapsed .dashboard-main {
+  margin-left: var(--sidebar-collapsed);
+}
+
+@media (max-width: 768px) {
+  .dashboard-main {
+    margin-left: 0;
+    padding: 16px 14px;
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); /* room for bottom tabs + iOS home bar */
+  }
+}

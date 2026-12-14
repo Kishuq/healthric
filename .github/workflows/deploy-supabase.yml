@@ -1,0 +1,49 @@
+name: Deploy Supabase Edge Functions
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - 'supabase/**'
+      - 'calorie-app/supabase/**'
+      - '.github/workflows/deploy-supabase.yml'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Link and Deploy Edge Functions
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID || 'acldfvomelqjectvskkl' }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          # Detect whether we are in root or calorie-app subdirectory
+          if [ -d "calorie-app/supabase" ]; then
+            cd calorie-app
+          fi
+
+          echo "Linking project $SUPABASE_PROJECT_ID..."
+          supabase link --project-ref "$SUPABASE_PROJECT_ID"
+
+          if [ -n "$ANTHROPIC_API_KEY" ]; then
+            echo "Setting ANTHROPIC_API_KEY secret..."
+            supabase secrets set ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY"
+          else
+            echo "No ANTHROPIC_API_KEY in GitHub secrets. Using existing secrets in Supabase dashboard."
+          fi
+
+          echo "Deploying analyze-meal edge function..."
+          supabase functions deploy analyze-meal --no-verify-jwt

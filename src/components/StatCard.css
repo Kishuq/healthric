@@ -1,0 +1,109 @@
+/* ── Stat Card — Premium with colored glow ─────────────────── */
+.stat-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-xl);
+  padding: 20px;
+  transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.stat-card:hover {
+  transform: translateY(-3px);
+}
+
+/* Top accent bar */
+.stat-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  transition: height 0.3s ease;
+}
+
+.stat-card:hover::before {
+  height: 4px;
+}
+
+/* Color variants — accent bar + hover glow */
+.stat-card--gold::before { background: var(--gradient-gold); }
+.stat-card--green::before { background: var(--gradient-green); }
+.stat-card--chili::before { background: var(--gradient-chili); }
+.stat-card--blue::before { background: var(--accent-blue); }
+.stat-card--purple::before { background: var(--accent-purple); }
+.stat-card--cyan::before { background: var(--accent-cyan); }
+.stat-card--orange::before { background: var(--accent-orange); }
+
+.stat-card--gold:hover { box-shadow: var(--glow-gold); }
+.stat-card--green:hover { box-shadow: var(--glow-green); }
+.stat-card--chili:hover { box-shadow: var(--glow-chili); }
+.stat-card--blue:hover { box-shadow: var(--glow-blue); }
+.stat-card--purple:hover { box-shadow: var(--glow-purple); }
+.stat-card--cyan:hover { box-shadow: var(--glow-blue); }
+.stat-card--orange:hover { box-shadow: var(--glow-orange); }
+
+.stat-card__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.stat-card__icon {
+  font-size: 18px;
+  transition: transform var(--spring);
+}
+
+.stat-card:hover .stat-card__icon {
+  transform: scale(1.15);
+}
+
+.stat-card__label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--steel-dark);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.stat-card__body {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.stat-card__value {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  animation: countUp 0.5s ease-out both;
+}
+
+.stat-card__unit {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--steel);
+}
+
+.stat-card__trend {
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.stat-card__trend--up { color: var(--green); }
+.stat-card__trend--down { color: var(--chili); }
+
+.stat-card__subtitle {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--steel);
+}

@@ -1,0 +1,128 @@
+/* ── Navbar — Editorial style ──────────────────────────────── */
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 22px 28px;
+  border-bottom: var(--border);
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  background: rgba(241, 238, 230, 0.72);
+  backdrop-filter: blur(10px) saturate(140%);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  transition: padding var(--transition-base), box-shadow var(--transition-base);
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+.navbar--scrolled {
+  padding: 14px 28px;
+  box-shadow: 0 1px 0 var(--line), 0 8px 24px rgba(43, 38, 32, 0.06);
+}
+
+/* Brand */
+.navbar__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.navbar__brand-mark {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  position: relative;
+  transition: border-color var(--transition-base);
+  flex-shrink: 0;
+}
+
+.navbar__brand:hover .navbar__brand-mark {
+  border-color: var(--gold);
+}
+
+.navbar__brand-mark::before,
+.navbar__brand-mark::after {
+  content: "";
+  position: absolute;
+  background: var(--ink);
+  transition: background var(--transition-base);
+}
+
+.navbar__brand:hover .navbar__brand-mark::before,
+.navbar__brand:hover .navbar__brand-mark::after {
+  background: var(--gold);
+}
+
+.navbar__brand-mark::before {
+  width: 1.5px;
+  height: 100%;
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+}
+
+.navbar__brand-mark::after {
+  width: 100%;
+  height: 1.5px;
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
+}
+
+.navbar__title {
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* Right side */
+.navbar__right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.navbar__greeting {
+  font-size: 13.5px;
+  color: var(--steel-dark);
+}
+
+.navbar__greeting strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.navbar__signout {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 9px 18px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  text-decoration: none;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.navbar__signout:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+@media (max-width: 640px) {
+  .navbar {
+    padding: 16px 20px;
+  }
+  .navbar__greeting {
+    display: none;
+  }
+}

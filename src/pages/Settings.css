@@ -1,0 +1,280 @@
+/* ============================================================
+   SETTINGS — Premium profile, appearance, account
+   ============================================================ */
+
+.settings {
+  max-width: 650px;
+  margin: 0 auto;
+  animation: fadeIn 0.4s ease;
+}
+
+.settings__header {
+  margin-bottom: 36px;
+  animation: fadeInUp 0.5s ease-out;
+}
+
+.settings__title {
+  font-family: var(--font-serif);
+  font-size: 30px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.settings__subtitle {
+  font-size: 14px;
+  color: var(--steel);
+  margin-top: 4px;
+}
+
+/* ── Sections ─────────────────────────────────────────────── */
+.settings__section {
+  margin-bottom: 28px;
+  animation: fadeInUp 0.5s ease-out both;
+}
+
+.settings__section:nth-child(3) { animation-delay: 0.05s; }
+.settings__section:nth-child(4) { animation-delay: 0.1s; }
+.settings__section:nth-child(5) { animation-delay: 0.15s; }
+
+.settings__section-title {
+  font-family: var(--font-dashboard);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 12px;
+}
+
+.settings__card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-2xl);
+  padding: 22px;
+  box-shadow: var(--shadow-glass);
+}
+
+/* ── Profile ──────────────────────────────────────────────── */
+.settings__profile-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--surface-border);
+}
+
+.settings__avatar {
+  width: 58px;
+  height: 58px;
+  border-radius: var(--radius-full);
+  background: var(--gradient-gold);
+  color: white;
+  font-size: 21px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 4px 16px rgba(198, 138, 46, 0.25);
+  transition: transform 0.3s var(--spring);
+  position: relative;
+}
+
+.settings__avatar:hover {
+  transform: scale(1.08);
+}
+
+/* Hover ring animation */
+.settings__avatar::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  transition: border-color 0.3s ease;
+}
+
+.settings__avatar:hover::after {
+  border-color: var(--gold);
+  animation: pulseGlow 2s ease-in-out infinite;
+}
+
+.settings__profile-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.settings__profile-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.settings__profile-role {
+  font-size: 13px;
+  color: var(--steel);
+}
+
+.settings__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.settings__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings__field label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--steel-dark);
+  transition: color 0.2s ease;
+}
+
+.settings__field:focus-within label {
+  color: var(--gold);
+}
+
+.settings__field input {
+  padding: 11px 16px;
+  border: 1.5px solid var(--surface-border);
+  border-radius: var(--radius-xl);
+  background: var(--glass-bg);
+  font-size: 15px;
+  font-family: var(--font-dashboard);
+  color: var(--ink);
+  outline: none;
+  transition: all 0.25s ease;
+}
+
+.settings__field input:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(198, 138, 46, 0.1);
+}
+
+/* ── Row ──────────────────────────────────────────────────── */
+.settings__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.settings__row-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.settings__row-desc {
+  display: block;
+  font-size: 12px;
+  color: var(--steel);
+  margin-top: 2px;
+}
+
+/* ── Toggle switch — bounce physics ───────────────────────── */
+.settings__toggle {
+  position: relative;
+  width: 50px;
+  height: 28px;
+  background: var(--surface-2);
+  border: 1.5px solid var(--surface-border);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  flex-shrink: 0;
+}
+
+.settings__toggle--on {
+  background: var(--gold);
+  border-color: var(--gold);
+  box-shadow: 0 0 12px rgba(198, 138, 46, 0.3);
+}
+
+.settings__toggle-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  background: white;
+  border-radius: 50%;
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.18);
+}
+
+.settings__toggle--on .settings__toggle-knob {
+  transform: translateX(22px);
+}
+
+/* ── Plan ─────────────────────────────────────────────────── */
+.settings__plan {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.settings__plan-badge {
+  padding: 6px 14px;
+  background: var(--green-bg);
+  color: var(--green);
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.settings__plan-name {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.settings__plan-desc {
+  display: block;
+  font-size: 12px;
+  color: var(--steel);
+}
+
+/* ── Danger ───────────────────────────────────────────────── */
+.settings__divider {
+  height: 1px;
+  background: var(--surface-border);
+  margin: 16px 0;
+}
+
+.settings__danger-btn {
+  width: 100%;
+  padding: 11px;
+  background: none;
+  border: 1.5px solid var(--chili-bg);
+  border-radius: var(--radius-xl);
+  color: var(--chili);
+  font-family: var(--font-dashboard);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.settings__danger-btn:hover {
+  background: var(--chili-bg);
+  border-color: var(--chili);
+  transform: scale(1.01);
+  box-shadow: var(--glow-chili);
+}
+
+/* ── Actions ──────────────────────────────────────────────── */
+.settings__actions {
+  margin-top: 28px;
+  margin-bottom: 28px;
+}
