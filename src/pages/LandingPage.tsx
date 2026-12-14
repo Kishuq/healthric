@@ -391,7 +391,7 @@ export default function LandingPage() {
             </h2>
             <p className="landing-pricing-lead landing-reveal">
               Every nutrition tool is free forever, supported by lightweight ads.
-              Invite friends to earn extra daily AI meal scans.
+              Watch a short ad or invite friends to earn extra daily AI meal scans.
             </p>
             <div className="landing-price-grid">
               <div className="landing-plan mid landing-reveal">
@@ -401,7 +401,7 @@ export default function LandingPage() {
                 </div>
                 <div className="landing-plan__cap">Ad-supported</div>
                 <ul className="landing-plan__features">
-                  <li>3 AI meal scans per day (+3 per referral)</li>
+                  <li>5 AI meal scans per day (+ more via ads &amp; referrals)</li>
                   <li>Macro Solver &amp; Fridge Planner</li>
                   <li>Menu Scan, Quiz &amp; Social Battles</li>
                 </ul>

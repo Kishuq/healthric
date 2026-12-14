@@ -1,6 +1,6 @@
 import { supabase } from "./supabaseClient";
 
-export const FREE_DAILY_SCANS = 3;
+export const FREE_DAILY_SCANS = 5;
 export const REFERRAL_BONUS_INVITER = 3;
 export const REFERRAL_BONUS_FRIEND = 2; // 3 base + 2 bonus = 5 starting scans
 
@@ -288,4 +288,31 @@ export async function applyReferralCode(
       message: `Referral applied! You received +${REFERRAL_BONUS_FRIEND} bonus scans!`,
     };
   }
+}
+
+/**
+ * Grant +1 free bonus scan after watching a rewarded ad (max 5/day via RPC).
+ */
+export async function claimRewardedAdScan(
+  userId: string
+): Promise<{ success: boolean; message: string }> {
+  if (localStorage.getItem("healthric_demo_session")) {
+    const localBonusKey = `healthric_bonus_scans_${userId}`;
+    const current = parseInt(localStorage.getItem(localBonusKey) || "0", 10);
+    localStorage.setItem(localBonusKey, String(current + 1));
+    return { success: true, message: "+1 free scan unlocked!" };
+  }
+
+  const { data, error } = await supabase.rpc("grant_rewarded_ad_scan");
+  if (error) {
+    return {
+      success: false,
+      message: error.message || "Daily rewarded ad limit reached (5/day).",
+    };
+  }
+
+  if (typeof data === "number") {
+    localStorage.setItem(`healthric_bonus_scans_${userId}`, String(data));
+  }
+  return { success: true, message: "+1 free scan unlocked!" };
 }

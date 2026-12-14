@@ -136,7 +136,7 @@ export default function Settings() {
             <div>
               <span className="settings__plan-name">Free (Ad-Supported)</span>
               <span className="settings__plan-desc">
-                All nutrition tools included • 3 AI meal scans/day (+ bonus scans via referrals)
+                All nutrition tools included • 5 AI meal scans/day (+ bonus scans via ads &amp; referrals)
               </span>
             </div>
           </div>

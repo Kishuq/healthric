@@ -19,11 +19,12 @@ import {
   getScanAllowance,
   consumeScan,
   ScanAllowance,
-  awardBonusScans,
+  claimRewardedAdScan,
 } from "../lib/referralEngine";
 import Button from "../components/Button";
 import AdBanner from "../components/AdBanner";
 import InviteModal from "../components/InviteModal";
+import RewardedAdModal from "../components/RewardedAdModal";
 import "./ScanMeal.css";
 
 export default function ScanMeal() {
@@ -40,6 +41,7 @@ export default function ScanMeal() {
   // Allowance & referral state
   const [allowance, setAllowance] = useState<ScanAllowance | null>(null);
   const [showInviteModal, setShowInviteModal] = useState<boolean>(false);
+  const [showRewardedAd, setShowRewardedAd] = useState<boolean>(false);
 
   // Camera state
   const [cameraActive, setCameraActive] = useState<boolean>(true);
@@ -347,7 +349,7 @@ export default function ScanMeal() {
             <span className="badge-pro">⚡ Unlimited Scans (Pro)</span>
           ) : (
             <span className={`badge-scans ${allowance?.totalAvailable === 0 ? "depleted" : ""}`}>
-              ⚡ {allowance ? allowance.dailyRemaining : 3} of 3 Free Scans Left
+              ⚡ {allowance ? allowance.dailyRemaining : 5} of 5 Free Scans Left
               {allowance && allowance.bonusScans > 0 && ` (+${allowance.bonusScans} Bonus)`}
             </span>
           )}
@@ -365,16 +367,27 @@ export default function ScanMeal() {
             <div className="limit-icon">⚡</div>
             <h2>Daily Free Scans Reached</h2>
             <p className="limit-desc">
-              You've used all 3 free AI camera scans for today. Scans reset at midnight.
+              You've used all 5 free AI camera scans for today. Scans reset at midnight.
             </p>
 
             <div className="limit-perk-box">
+              <div className="perk-icon">🎬</div>
+              <div className="perk-info">
+                <strong>Watch a Short Ad — Get +1 Free Scan</strong>
+                <span>Watch a 10s sponsored ad to unlock an instant bonus scan (up to 5/day).</span>
+              </div>
+              <Button variant="primary" onClick={() => setShowRewardedAd(true)}>
+                Watch Ad (+1)
+              </Button>
+            </div>
+
+            <div className="limit-perk-box" style={{ marginTop: 12 }}>
               <div className="perk-icon">🎁</div>
               <div className="perk-info">
                 <strong>Invite a Friend — Get +3 Scans</strong>
                 <span>Give a friend 5 free scans, earn +3 bonus scans when they join!</span>
               </div>
-              <Button variant="primary" onClick={() => setShowInviteModal(true)}>
+              <Button variant="secondary" onClick={() => setShowInviteModal(true)}>
                 Invite Now
               </Button>
             </div>
@@ -620,6 +633,21 @@ export default function ScanMeal() {
         isOpen={showInviteModal}
         onClose={() => setShowInviteModal(false)}
         onRewardUpdated={() => refreshAllowance()}
+      />
+
+      {/* ── Watch Ad for Free Scan Modal ──────────────── */}
+      <RewardedAdModal
+        open={showRewardedAd}
+        onClose={() => setShowRewardedAd(false)}
+        onRewardClaimed={async () => {
+          const res = await claimRewardedAdScan(userId);
+          if (!res.success) {
+            setError(res.message);
+            return;
+          }
+          setError(null);
+          await refreshAllowance();
+        }}
       />
     </div>
   );

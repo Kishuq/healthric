@@ -42,7 +42,7 @@ const LEGAL_CONTENT: Record<
       },
       {
         heading: "2. Accounts & Fair Use",
-        body: "Free accounts include 3 AI meal scans per day. Automated scraping, abuse of scan endpoints, or sharing credentials is prohibited.",
+        body: "Free accounts include 5 AI meal scans per day, plus optional bonus scans from rewarded ads and referrals. Automated scraping or abuse of scan endpoints is prohibited.",
       },
       {
         heading: "3. Free & Ad-Supported Access",

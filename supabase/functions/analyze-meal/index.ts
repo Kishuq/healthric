@@ -113,9 +113,12 @@ serve(async (req) => {
       });
     }
 
-    // ── Rate Limiting (free tier: 3 scans/day) ─────────────────
+    // ── Rate Limiting (free tier: 5 successful scans/day) ─────────
+    let shouldConsumeBonus = false;
+    let shouldRecordAttempt = false;
+
     if (step === "identify") {
-      const FREE_DAILY_LIMIT = 3;
+      const FREE_DAILY_LIMIT = 5;
 
       // Check user's subscription plan
       const { data: sub } = await supabase
@@ -149,34 +152,78 @@ serve(async (req) => {
         }
 
         if (usedToday >= FREE_DAILY_LIMIT) {
-          return new Response(
-            JSON.stringify({
-              error: `Daily scan limit reached (${FREE_DAILY_LIMIT}/day). Upgrade to Ad-Free for unlimited scans.`,
-              limit_reached: true,
-            }),
-            {
-              status: 429,
-              headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
-            }
-          );
-        }
+          // Check if user has bonus scans (from rewarded ads or referrals)
+          const { data: prof } = await supabase
+            .from("profiles")
+            .select("bonus_scans")
+            .eq("id", user.id)
+            .single();
 
-        // Record attempt before calling Anthropic to bound concurrent burst requests
-        await supabase.from("scan_attempts").insert({ user_id: user.id });
+          const bonusScans = prof?.bonus_scans ?? 0;
+          if (bonusScans > 0) {
+            shouldConsumeBonus = true;
+          } else {
+            return new Response(
+              JSON.stringify({
+                error: `Daily scan limit reached (${FREE_DAILY_LIMIT}/day). Watch an ad or invite a friend for free bonus scans.`,
+                limit_reached: true,
+              }),
+              {
+                status: 429,
+                headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+              }
+            );
+          }
+        } else {
+          shouldRecordAttempt = true;
+        }
       }
     }
 
-    // ── Anthropic API Call ─────────────────────────────────────
-    const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
-    if (!apiKey) {
-      return new Response(JSON.stringify({ error: "API key not configured" }), {
-        status: 500,
-        headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
-      });
+    // ── Open-Source Vision Provider Selection (Groq / OpenRouter / Custom / Anthropic fallback) ──
+    const groqKey = Deno.env.get("GROQ_API_KEY");
+    const openRouterKey = Deno.env.get("OPENROUTER_API_KEY");
+    const visionKey = Deno.env.get("VISION_API_KEY");
+    const visionUrl = Deno.env.get("VISION_API_URL");
+    const anthropicKey = Deno.env.get("ANTHROPIC_API_KEY");
+
+    let provider: "openai_compat" | "anthropic" = "openai_compat";
+    let endpointUrl = "";
+    let bearerKey = "";
+    let modelName = "";
+
+    if (groqKey) {
+      endpointUrl = "https://api.groq.com/openai/v1/chat/completions";
+      bearerKey = groqKey;
+      modelName = Deno.env.get("VISION_MODEL") || "qwen/qwen3.8-27b";
+    } else if (openRouterKey) {
+      endpointUrl = "https://openrouter.ai/api/v1/chat/completions";
+      bearerKey = openRouterKey;
+      modelName = Deno.env.get("VISION_MODEL") || "qwen/qwen2.5-vl-72b-instruct:free";
+    } else if (visionKey && visionUrl) {
+      endpointUrl = visionUrl;
+      bearerKey = visionKey;
+      modelName = Deno.env.get("VISION_MODEL") || "meta-llama/llama-4-scout-17b-16e-instruct";
+    } else if (anthropicKey) {
+      provider = "anthropic";
+      bearerKey = anthropicKey;
+      modelName = Deno.env.get("ANTHROPIC_MODEL") || "claude-haiku-4-5-20251001";
+    } else {
+      return new Response(
+        JSON.stringify({
+          error: "No AI Vision API key configured. Set GROQ_API_KEY or OPENROUTER_API_KEY in Supabase secrets.",
+        }),
+        {
+          status: 500,
+          headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+        }
+      );
     }
 
-    let messages;
-    let systemPrompt;
+    let systemPrompt = "";
+    let userText = "";
+    let mediaType = "image/jpeg";
+    let cleanImageData = "";
 
     if (step === "identify") {
       if (!imageBase64 || typeof imageBase64 !== "string") {
@@ -187,27 +234,13 @@ serve(async (req) => {
       }
 
       const dataUrlMatch = imageBase64.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/i);
-      const mediaType = dataUrlMatch ? dataUrlMatch[1].toLowerCase() : "image/jpeg";
-      const cleanImageData = dataUrlMatch ? dataUrlMatch[2] : imageBase64;
-
+      mediaType = dataUrlMatch ? dataUrlMatch[1].toLowerCase() : "image/jpeg";
+      cleanImageData = dataUrlMatch ? dataUrlMatch[2] : imageBase64;
       systemPrompt = SYSTEM_PROMPT;
-      messages = [
-        {
-          role: "user",
-          content: [
-            { type: "image", source: { type: "base64", media_type: mediaType, data: cleanImageData } },
-            { type: "text", text: "Identify the food items in this meal photo." },
-          ],
-        },
-      ];
+      userText = "Identify the food items in this meal photo.";
     } else if (step === "finalize") {
       systemPrompt = FINALIZE_SYSTEM_PROMPT;
-      messages = [
-        {
-          role: "user",
-          content: `Identified items: ${JSON.stringify(itemsContext)}\nUser answers to clarifying questions: ${JSON.stringify(userAnswers)}`,
-        },
-      ];
+      userText = `Identified items: ${JSON.stringify(itemsContext)}\nUser answers to clarifying questions: ${JSON.stringify(userAnswers)}`;
     } else {
       return new Response(JSON.stringify({ error: "Invalid step" }), {
         status: 400,
@@ -215,27 +248,67 @@ serve(async (req) => {
       });
     }
 
-    const anthropicModel = Deno.env.get("ANTHROPIC_MODEL") || "claude-haiku-4-5-20251001";
+    let response: Response;
 
-    const response = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": apiKey,
-        "anthropic-version": "2023-06-01",
-      },
-      body: JSON.stringify({
-        model: anthropicModel,
-        max_tokens: 1000,
-        system: systemPrompt,
-        messages,
-      }),
-    });
+    if (provider === "openai_compat") {
+      const userContent =
+        step === "identify"
+          ? [
+              { type: "image_url", image_url: { url: `data:${mediaType};base64,${cleanImageData}` } },
+              { type: "text", text: userText },
+            ]
+          : userText;
+
+      response = await fetch(endpointUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${bearerKey}`,
+        },
+        body: JSON.stringify({
+          model: modelName,
+          max_tokens: 1000,
+          temperature: 0.2,
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: userContent },
+          ],
+        }),
+      });
+    } else {
+      const messages =
+        step === "identify"
+          ? [
+              {
+                role: "user",
+                content: [
+                  { type: "image", source: { type: "base64", media_type: mediaType, data: cleanImageData } },
+                  { type: "text", text: userText },
+                ],
+              },
+            ]
+          : [{ role: "user", content: userText }];
+
+      response = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": bearerKey,
+          "anthropic-version": "2023-06-01",
+        },
+        body: JSON.stringify({
+          model: modelName,
+          max_tokens: 1000,
+          system: systemPrompt,
+          messages,
+        }),
+      });
+    }
 
     const data = await response.json();
 
     if (!response.ok) {
-      console.error("Anthropic API error:", data);
+      console.error("Vision API error:", data);
       if (response.status === 429) {
         const retryAfter = response.headers.get("retry-after") || "10";
         return new Response(
@@ -255,7 +328,7 @@ serve(async (req) => {
       }
       return new Response(
         JSON.stringify({
-          error: data.error?.message || `Anthropic API error (${response.status})`,
+          error: data.error?.message || `Vision API error (${response.status})`,
         }),
         {
           status: response.status >= 400 && response.status < 600 ? response.status : 500,
@@ -264,7 +337,10 @@ serve(async (req) => {
       );
     }
 
-    const rawText = data.content?.[0]?.text ?? "{}";
+    const rawText =
+      provider === "openai_compat"
+        ? data.choices?.[0]?.message?.content ?? "{}"
+        : data.content?.[0]?.text ?? "{}";
 
     // Defensive parsing — strip accidental markdown fences or surrounding text
     const cleaned = rawText.replace(/```json|```/g, "").trim();
@@ -275,6 +351,25 @@ serve(async (req) => {
       const match = cleaned.match(/\{[\s\S]*\}/);
       if (!match) throw new Error("Invalid JSON response from nutrition model");
       parsed = JSON.parse(match[0]);
+    }
+
+    // Only count scan usage after a successful AI vision response
+    if (step === "identify") {
+      if (shouldConsumeBonus) {
+        const { data: prof } = await supabase
+          .from("profiles")
+          .select("bonus_scans")
+          .eq("id", user.id)
+          .single();
+        if ((prof?.bonus_scans ?? 0) > 0) {
+          await supabase
+            .from("profiles")
+            .update({ bonus_scans: (prof?.bonus_scans ?? 1) - 1 })
+            .eq("id", user.id);
+        }
+      } else if (shouldRecordAttempt) {
+        await supabase.from("scan_attempts").insert({ user_id: user.id });
+      }
     }
 
     return new Response(JSON.stringify(parsed), {
