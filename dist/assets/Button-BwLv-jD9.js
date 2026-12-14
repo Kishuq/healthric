@@ -1,1 +1,0 @@
-import{j as t}from"./index-CG63o6jV.js";function c({variant:a="primary",size:s="md",loading:n=!1,fullWidth:e=!1,children:r,disabled:l,className:o="",...m}){const b=["btn",`btn--${a}`,s!=="md"?`btn--${s}`:"",e?"btn--full":"",o].filter(Boolean).join(" ");return t.jsxs("button",{className:b,disabled:l||n,...m,children:[n&&t.jsx("span",{className:"btn__spinner"}),r]})}export{c as B};
