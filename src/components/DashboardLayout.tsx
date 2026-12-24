@@ -5,6 +5,7 @@ import LoadingSpinner from "./LoadingSpinner";
 import { AdProvider } from "../contexts/AdContext";
 import AdBanner from "./AdBanner";
 import AdInterstitial from "./AdInterstitial";
+import OnboardingModal from "./OnboardingModal";
 import "./DashboardLayout.css";
 
 export default function DashboardLayout() {
@@ -31,6 +32,7 @@ export default function DashboardLayout() {
 
         {/* Interstitial overlay — triggered from any page via useAds() */}
         <AdInterstitial />
+        <OnboardingModal />
       </div>
     </AdProvider>
   );

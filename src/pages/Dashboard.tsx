@@ -50,6 +50,14 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [allowance, setAllowance] = useState<ScanAllowance | null>(null);
   const [showInviteModal, setShowInviteModal] = useState(false);
+  const [chartRange, setChartRange] = useState<"week" | "month">("week");
+  const [latestWeight, setLatestWeight] = useState<number | null>(null);
+  const [weightInput, setWeightInput] = useState("");
+  const [exerciseBurnedToday, setExerciseBurnedToday] = useState(0);
+  const [exerciseName, setExerciseName] = useState("");
+  const [exerciseMin, setExerciseMin] = useState("30");
+  const [exerciseCal, setExerciseCal] = useState("180");
+  const [savingTracker, setSavingTracker] = useState(false);
 
   useEffect(() => {
     if (session) {
@@ -67,7 +75,8 @@ export default function Dashboard() {
       thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
       thirtyDaysAgo.setHours(0, 0, 0, 0);
 
-      const [mealsResult, targetsResult, waterResult] = await Promise.all([
+      const todayIsoPrefix = new Date().toISOString().split("T")[0];
+      const [mealsResult, targetsResult, waterResult, weightResult, exerciseResult] = await Promise.all([
         supabase
           .from("meal_logs")
           .select("*")
@@ -87,9 +96,33 @@ export default function Dashboard() {
           .from("water_intake")
           .select("glasses")
           .eq("user_id", userId)
-          .eq("date", new Date().toISOString().split("T")[0])
+          .eq("date", todayIsoPrefix)
           .single(),
+
+        // Load latest weight log
+        supabase
+          .from("weight_logs")
+          .select("weight_kg")
+          .eq("user_id", userId)
+          .order("logged_at", { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+
+        // Load today's exercise burned calories
+        supabase
+          .from("exercise_logs")
+          .select("calories_burned")
+          .eq("user_id", userId)
+          .gte("logged_at", `${todayIsoPrefix}T00:00:00.000Z`),
       ]);
+
+      if (weightResult.data && !weightResult.error) {
+        setLatestWeight(Number(weightResult.data.weight_kg));
+      }
+      if (exerciseResult.data && !exerciseResult.error) {
+        const burned = exerciseResult.data.reduce((s, r) => s + (r.calories_burned ?? 0), 0);
+        setExerciseBurnedToday(burned);
+      }
 
       const meals = mealsResult.data ?? [];
       setAllMeals(meals);
@@ -176,6 +209,70 @@ export default function Dashboard() {
     }
     return days;
   }, [allMeals]);
+
+  const monthlyData = useMemo(() => {
+    const now = new Date();
+    const weeks: { label: string; value: number }[] = [];
+    for (let w = 3; w >= 0; w--) {
+      let sum = 0;
+      let activeDays = 0;
+      for (let dOffset = 0; dOffset < 7; dOffset++) {
+        const d = new Date(now);
+        d.setDate(d.getDate() - (w * 7 + dOffset));
+        const dayStr = d.toISOString().split("T")[0];
+        const dayTotal = allMeals
+          .filter((m) => new Date(m.logged_at).toISOString().split("T")[0] === dayStr)
+          .reduce((s, m) => s + (m.calories ?? 0), 0);
+        if (dayTotal > 0) activeDays++;
+        sum += dayTotal;
+      }
+      weeks.push({
+        label: w === 0 ? "This Wk" : `${w}w ago`,
+        value: activeDays > 0 ? Math.round(sum / activeDays) : 0,
+      });
+    }
+    return weeks;
+  }, [allMeals]);
+
+  async function handleLogWeight() {
+    if (!session || !weightInput) return;
+    const val = Number(weightInput);
+    if (!val || val < 15 || val > 400) return;
+    setSavingTracker(true);
+    try {
+      const { error } = await supabase.from("weight_logs").insert({
+        user_id: session.user.id,
+        weight_kg: val,
+      });
+      if (!error) {
+        setLatestWeight(val);
+        setWeightInput("");
+      }
+    } finally {
+      setSavingTracker(false);
+    }
+  }
+
+  async function handleLogExercise() {
+    if (!session || !exerciseName.trim()) return;
+    const mins = Math.max(1, Number(exerciseMin) || 30);
+    const cal = Math.max(0, Number(exerciseCal) || 0);
+    setSavingTracker(true);
+    try {
+      const { error } = await supabase.from("exercise_logs").insert({
+        user_id: session.user.id,
+        activity: exerciseName.trim(),
+        duration_min: mins,
+        calories_burned: cal,
+      });
+      if (!error) {
+        setExerciseBurnedToday((prev) => prev + cal);
+        setExerciseName("");
+      }
+    } finally {
+      setSavingTracker(false);
+    }
+  }
 
   const totals = useMemo(() => {
     return todayMeals.reduce(
@@ -416,14 +513,118 @@ export default function Dashboard() {
       {/* ── Weekly trend ────────────────────────────────────── */}
       <div className="dash__section">
         <h2 className="dash__section-title">📈 This week</h2>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 10 }}>
+          <h2 className="dash__section-title" style={{ margin: 0 }}>
+            {chartRange === "week" ? "📊 Last 7 Days" : "📈 Monthly Avg / Day"}
+          </h2>
+          <div style={{ display: "flex", gap: 6 }}>
+            <button
+              type="button"
+              onClick={() => setChartRange("week")}
+              style={{
+                padding: "4px 10px",
+                borderRadius: 8,
+                border: "1px solid var(--surface-border)",
+                background: chartRange === "week" ? "var(--gold)" : "var(--surface-1)",
+                color: chartRange === "week" ? "#fff" : "var(--ink)",
+                fontSize: "0.78rem",
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              7D
+            </button>
+            <button
+              type="button"
+              onClick={() => setChartRange("month")}
+              style={{
+                padding: "4px 10px",
+                borderRadius: 8,
+                border: "1px solid var(--surface-border)",
+                background: chartRange === "month" ? "var(--gold)" : "var(--surface-1)",
+                color: chartRange === "month" ? "#fff" : "var(--ink)",
+                fontSize: "0.78rem",
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              30D
+            </button>
+          </div>
+        </div>
         <div className="dash__chart-card">
           <CalorieChart
-            data={weeklyData}
+            data={chartRange === "week" ? weeklyData : monthlyData}
             height={200}
             color="var(--gold)"
             target={targets.calories}
             type="bar"
           />
+        </div>
+      </div>
+
+      {/* ── Weight & Exercise Tracking ────────────────────────── */}
+      <div className="dash__section">
+        <h2 className="dash__section-title">⚖️ Weight &amp; Exercise</h2>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>
+          <div className="dash__chart-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <strong>Body Weight</strong>
+              <span style={{ fontSize: "0.88rem", fontWeight: 700, color: "var(--gold)" }}>
+                {latestWeight ? `${latestWeight} kg` : "Not logged"}
+              </span>
+            </div>
+            <div style={{ display: "flex", gap: 8 }}>
+              <input
+                type="number"
+                step="0.1"
+                placeholder="kg (e.g. 68.5)"
+                value={weightInput}
+                onChange={(e) => setWeightInput(e.target.value)}
+                style={{ flex: 1, padding: "8px 10px", borderRadius: 8, border: "1px solid var(--surface-border)", background: "var(--surface-0)", color: "var(--ink)" }}
+              />
+              <Button variant="secondary" onClick={handleLogWeight} disabled={savingTracker || !weightInput}>
+                Log
+              </Button>
+            </div>
+          </div>
+
+          <div className="dash__chart-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <strong>Exercise Burned Today</strong>
+              <span style={{ fontSize: "0.88rem", fontWeight: 700, color: "var(--green)" }}>
+                −{exerciseBurnedToday} kcal (Net {Math.max(0, Math.round(totals.calories) - exerciseBurnedToday)})
+              </span>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr auto", gap: 6 }}>
+              <input
+                type="text"
+                placeholder="Walk / Gym / Run"
+                value={exerciseName}
+                onChange={(e) => setExerciseName(e.target.value)}
+                style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid var(--surface-border)", background: "var(--surface-0)", color: "var(--ink)", minWidth: 0 }}
+              />
+              <input
+                type="number"
+                min="1"
+                placeholder="min"
+                value={exerciseMin}
+                onChange={(e) => setExerciseMin(e.target.value)}
+                style={{ padding: "8px 6px", borderRadius: 8, border: "1px solid var(--surface-border)", background: "var(--surface-0)", color: "var(--ink)", minWidth: 0 }}
+              />
+              <input
+                type="number"
+                min="0"
+                placeholder="kcal"
+                value={exerciseCal}
+                onChange={(e) => setExerciseCal(e.target.value)}
+                style={{ padding: "8px 6px", borderRadius: 8, border: "1px solid var(--surface-border)", background: "var(--surface-0)", color: "var(--ink)", minWidth: 0 }}
+              />
+              <Button variant="secondary" onClick={handleLogExercise} disabled={savingTracker || !exerciseName.trim()}>
+                +
+              </Button>
+            </div>
+          </div>
         </div>
       </div>
 

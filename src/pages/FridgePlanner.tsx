@@ -31,11 +31,9 @@ export default function FridgePlanner() {
   useEffect(() => {
     if (!session) return;
     supabase
-      .from("client_targets")
+      .from("daily_targets")
       .select("calories")
-      .eq("client_id", session.user.id)
-      .order("created_at", { ascending: false })
-      .limit(1)
+      .eq("user_id", session.user.id)
       .maybeSingle()
       .then(({ data }) => {
         if (data?.calories) {

@@ -48,16 +48,21 @@ export default function MealSolver() {
   const handleAutofillRemaining = useCallback(async () => {
     if (!session) return;
     try {
-      // 1. Get targets
+      // 1. Get targets from daily_targets
       const { data: targetData } = await supabase
-        .from("client_targets")
-        .select("calories, protein, carbs, fat")
-        .eq("client_id", session.user.id)
-        .order("created_at", { ascending: false })
-        .limit(1)
+        .from("daily_targets")
+        .select("calories, protein_g, carbs_g, fat_g")
+        .eq("user_id", session.user.id)
         .maybeSingle();
 
-      const userTarget = targetData || { calories: 2000, protein: 60, carbs: 250, fat: 65 };
+      const userTarget = targetData
+        ? {
+            calories: targetData.calories ?? 2000,
+            protein: targetData.protein_g ?? 60,
+            carbs: targetData.carbs_g ?? 250,
+            fat: targetData.fat_g ?? 65,
+          }
+        : { calories: 2000, protein: 60, carbs: 250, fat: 65 };
 
       // 2. Get today's intake
       const today = new Date();

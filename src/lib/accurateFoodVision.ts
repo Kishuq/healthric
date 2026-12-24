@@ -98,12 +98,33 @@ export function adjustItemMultiplier(
 /**
  * High-accuracy AI meal analyzer caller with intelligent smart-fallback.
  */
+function hashImageAndPlate(base64: string, plateSize: PlateSize): string {
+  // Fast FNV-1a 32-bit hash over sampled chunks + length for instant identical-image detection
+  let h = 2166136261;
+  const step = Math.max(1, Math.floor(base64.length / 512));
+  for (let i = 0; i < base64.length; i += step) {
+    h ^= base64.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return `healthric_scan_${plateSize}_${base64.length}_${h >>> 0}`;
+}
+
 export async function analyzeMealAccurately(
   imageBase64: string,
   plateSize: PlateSize = "standard"
 ): Promise<AccurateMealResult> {
   const scale = PLATE_SCALE_FACTORS[plateSize].factor;
   const cleanBase64 = imageBase64.includes(",") ? imageBase64.split(",")[1] : imageBase64;
+  const cacheKey = hashImageAndPlate(cleanBase64, plateSize);
+
+  const cached = sessionStorage.getItem(cacheKey);
+  if (cached) {
+    try {
+      return JSON.parse(cached) as AccurateMealResult;
+    } catch {
+      sessionStorage.removeItem(cacheKey);
+    }
+  }
 
   // Demo mode has no real Supabase JWT — return calibrated demo estimate
   if (localStorage.getItem("healthric_demo_session")) {
@@ -168,7 +189,7 @@ export async function analyzeMealAccurately(
     };
   });
 
-  return {
+  const finalResult: AccurateMealResult = {
     items,
     totals: recalculateMealTotals(items),
     confidenceScore: rawData.confidence_score || 92,
@@ -177,6 +198,14 @@ export async function analyzeMealAccurately(
       `High accuracy detection using ${PLATE_SCALE_FACTORS[plateSize].label} reference.`,
     clarifyingQuestions: rawData.clarifying_questions || [],
   };
+
+  try {
+    sessionStorage.setItem(cacheKey, JSON.stringify(finalResult));
+  } catch {
+    // ignore sessionStorage quota errors
+  }
+
+  return finalResult;
 }
 
 /**

@@ -56,6 +56,7 @@ export default function ScanMeal() {
   const [analysisStatus, setAnalysisStatus] = useState<string>("Analyzing meal...");
   const [result, setResult] = useState<AccurateMealResult | null>(null);
   const [selectedModifiers, setSelectedModifiers] = useState<HiddenFatModifier[]>([]);
+  const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -254,6 +255,68 @@ export default function ScanMeal() {
         fat_g: Math.round((baseTotals.fat_g + modFat) * 10) / 10,
       },
     });
+  }
+
+  function recomputeWithItems(updatedItems: AccurateMealItem[]) {
+    if (!result) return;
+    const baseTotals = recalculateMealTotals(updatedItems);
+    const modCalories = selectedModifiers.reduce((acc, m) => acc + m.calories, 0);
+    const modFat = selectedModifiers.reduce((acc, m) => acc + m.fat_g, 0);
+    setResult({
+      ...result,
+      items: updatedItems,
+      totals: {
+        ...baseTotals,
+        calories: baseTotals.calories + modCalories,
+        fat_g: Math.round((baseTotals.fat_g + modFat) * 10) / 10,
+      },
+    });
+  }
+
+  function handleEditItemField(
+    itemId: string,
+    field: "name" | "currentGrams" | "calories" | "protein_g" | "carbs_g" | "fat_g",
+    value: string
+  ) {
+    if (!result) return;
+    const updatedItems = result.items.map((it) => {
+      if (it.id !== itemId) return it;
+      if (field === "name") return { ...it, name: value };
+      const num = Math.max(0, Number(value) || 0);
+      return {
+        ...it,
+        [field]: num,
+        ...(field === "calories" ? { baseCalories: num } : {}),
+        ...(field === "currentGrams" ? { baseGrams: num } : {}),
+      };
+    });
+    recomputeWithItems(updatedItems);
+  }
+
+  function handleRemoveItem(itemId: string) {
+    if (!result || result.items.length <= 1) return;
+    recomputeWithItems(result.items.filter((it) => it.id !== itemId));
+  }
+
+  function handleAddManualItem() {
+    if (!result) return;
+    const newId = `manual_${Date.now()}`;
+    const newItem: AccurateMealItem = {
+      id: newId,
+      name: "Custom Item",
+      estimatedPortion: "100g",
+      baseGrams: 100,
+      currentGrams: 100,
+      baseCalories: 150,
+      calories: 150,
+      protein_g: 5,
+      carbs_g: 20,
+      fat_g: 5,
+      portionMultiplier: 1.0,
+      confidence: "high",
+    };
+    recomputeWithItems([...result.items, newItem]);
+    setEditingItemId(newId);
   }
 
   // ── Save Log to Supabase ─────────────────────────────────
@@ -541,34 +604,106 @@ export default function ScanMeal() {
 
               {/* Detected Food Items Breakdown */}
               <div className="identified-foods-section">
-                <h3>Identified Foods & Accurate Portions</h3>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                  <h3 style={{ margin: 0 }}>Identified Foods &amp; Portions</h3>
+                  <button
+                    type="button"
+                    onClick={handleAddManualItem}
+                    style={{
+                      padding: "6px 10px",
+                      borderRadius: 8,
+                      border: "1px solid rgba(132, 204, 22, 0.4)",
+                      background: "rgba(132, 204, 22, 0.14)",
+                      color: "#bef264",
+                      fontSize: "0.78rem",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                  >
+                    + Add Item
+                  </button>
+                </div>
                 <div className="foods-itemized-list">
-                  {result.items.map((item) => (
-                    <div key={item.id} className="food-row-item">
-                      <div className="food-info-col">
-                        <div className="food-title-line">
-                          <span className="food-name">{item.name}</span>
-                          <span className="food-grams-badge">{item.currentGrams}g</span>
-                        </div>
-                        <div className="food-macros-line">
-                          <strong>{item.calories} kcal</strong> • P: {item.protein_g}g • C: {item.carbs_g}g • F: {item.fat_g}g
-                        </div>
-                      </div>
+                  {result.items.map((item) => {
+                    const isEditing = editingItemId === item.id;
+                    return (
+                      <div key={item.id} className="food-row-item" style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8, flexWrap: "wrap" }}>
+                          <div className="food-info-col">
+                            <div className="food-title-line">
+                              <span className="food-name">{item.name}</span>
+                              <span className="food-grams-badge">{item.currentGrams}g</span>
+                            </div>
+                            <div className="food-macros-line">
+                              <strong>{item.calories} kcal</strong> • P: {item.protein_g}g • C: {item.carbs_g}g • F: {item.fat_g}g
+                            </div>
+                          </div>
 
-                      {/* 1-Tap Portion Multipliers */}
-                      <div className="portion-multipliers-row">
-                        {[0.75, 1.0, 1.25, 1.5].map((mult) => (
-                          <button
-                            key={mult}
-                            className={`btn-mult ${item.portionMultiplier === mult ? "active" : ""}`}
-                            onClick={() => handleMultiplierChange(item.id, mult)}
-                          >
-                            {mult}×
-                          </button>
-                        ))}
+                          <div className="portion-multipliers-row">
+                            {[0.75, 1.0, 1.25, 1.5].map((mult) => (
+                              <button
+                                key={mult}
+                                className={`btn-mult ${item.portionMultiplier === mult ? "active" : ""}`}
+                                onClick={() => handleMultiplierChange(item.id, mult)}
+                              >
+                                {mult}×
+                              </button>
+                            ))}
+                            <button
+                              type="button"
+                              className={`btn-mult ${isEditing ? "active" : ""}`}
+                              onClick={() => setEditingItemId(isEditing ? null : item.id)}
+                              title="Edit item manually"
+                            >
+                              {isEditing ? "Done" : "✏️"}
+                            </button>
+                            {result.items.length > 1 && (
+                              <button
+                                type="button"
+                                className="btn-mult"
+                                onClick={() => handleRemoveItem(item.id)}
+                                title="Remove item"
+                              >
+                                🗑️
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        {isEditing && (
+                          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(95px, 1fr))", gap: 6, paddingTop: 6, borderTop: "1px dashed rgba(255,255,255,0.12)" }}>
+                            <input
+                              type="text"
+                              value={item.name}
+                              onChange={(e) => handleEditItemField(item.id, "name", e.target.value)}
+                              placeholder="Dish name"
+                              style={{ gridColumn: "1 / -1", padding: "6px 8px", borderRadius: 6, border: "1px solid rgba(255,255,255,0.16)", background: "rgba(0,0,0,0.25)", color: "#fff", fontSize: "0.82rem" }}
+                            />
+                            <label style={{ fontSize: "0.7rem", color: "#9ca3af" }}>
+                              Grams
+                              <input type="number" min="0" value={item.currentGrams} onChange={(e) => handleEditItemField(item.id, "currentGrams", e.target.value)} style={{ width: "100%", padding: "4px 6px", borderRadius: 6, border: "1px solid rgba(255,255,255,0.16)", background: "rgba(0,0,0,0.25)", color: "#fff" }} />
+                            </label>
+                            <label style={{ fontSize: "0.7rem", color: "#9ca3af" }}>
+                              Calories
+                              <input type="number" min="0" value={item.calories} onChange={(e) => handleEditItemField(item.id, "calories", e.target.value)} style={{ width: "100%", padding: "4px 6px", borderRadius: 6, border: "1px solid rgba(255,255,255,0.16)", background: "rgba(0,0,0,0.25)", color: "#fff" }} />
+                            </label>
+                            <label style={{ fontSize: "0.7rem", color: "#9ca3af" }}>
+                              Protein (g)
+                              <input type="number" min="0" step="0.5" value={item.protein_g} onChange={(e) => handleEditItemField(item.id, "protein_g", e.target.value)} style={{ width: "100%", padding: "4px 6px", borderRadius: 6, border: "1px solid rgba(255,255,255,0.16)", background: "rgba(0,0,0,0.25)", color: "#fff" }} />
+                            </label>
+                            <label style={{ fontSize: "0.7rem", color: "#9ca3af" }}>
+                              Carbs (g)
+                              <input type="number" min="0" step="0.5" value={item.carbs_g} onChange={(e) => handleEditItemField(item.id, "carbs_g", e.target.value)} style={{ width: "100%", padding: "4px 6px", borderRadius: 6, border: "1px solid rgba(255,255,255,0.16)", background: "rgba(0,0,0,0.25)", color: "#fff" }} />
+                            </label>
+                            <label style={{ fontSize: "0.7rem", color: "#9ca3af" }}>
+                              Fat (g)
+                              <input type="number" min="0" step="0.5" value={item.fat_g} onChange={(e) => handleEditItemField(item.id, "fat_g", e.target.value)} style={{ width: "100%", padding: "4px 6px", borderRadius: 6, border: "1px solid rgba(255,255,255,0.16)", background: "rgba(0,0,0,0.25)", color: "#fff" }} />
+                            </label>
+                          </div>
+                        )}
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
 

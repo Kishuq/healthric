@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
+import { ThemeProvider } from "./contexts/ThemeContext";
 import LoadingSpinner from "./components/LoadingSpinner";
 import DashboardLayout from "./components/DashboardLayout";
 import CookieBanner from "./components/CookieBanner";
@@ -25,6 +26,10 @@ const FridgePlanner = lazy(() => import("./pages/FridgePlanner"));
 const FoodQuiz = lazy(() => import("./pages/FoodQuiz"));
 const MenuScan = lazy(() => import("./pages/MenuScan"));
 const SocialBattles = lazy(() => import("./pages/SocialBattles"));
+const Recipes = lazy(() => import("./pages/Recipes"));
+const Assistant = lazy(() => import("./pages/Assistant"));
+const MealPlanner = lazy(() => import("./pages/MealPlanner"));
+const CompareFoods = lazy(() => import("./pages/CompareFoods"));
 const LegalPage = lazy(() => import("./pages/LegalPage"));
 
 function RequireAuth({ children }: { children: JSX.Element }) {
@@ -56,8 +61,9 @@ function HomeRouter() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <AuthProvider>
-        <BrowserRouter>
+      <ThemeProvider>
+        <AuthProvider>
+          <BrowserRouter>
         <Suspense fallback={<LoadingSpinner fullPage text="Loading..." />}>
           <Routes>
             {/* Public routes */}
@@ -114,6 +120,10 @@ export default function App() {
               <Route path="quiz" element={<FoodQuiz />} />
               <Route path="menu-scan" element={<MenuScan />} />
               <Route path="battles" element={<SocialBattles />} />
+              <Route path="recipes" element={<Recipes />} />
+              <Route path="assistant" element={<Assistant />} />
+              <Route path="planner" element={<MealPlanner />} />
+              <Route path="compare" element={<CompareFoods />} />
               <Route path="settings" element={<Settings />} />
               <Route path="invite" element={<InviteClients />} />
             </Route>
@@ -126,6 +136,7 @@ export default function App() {
         <InstallAppBanner />
       </BrowserRouter>
     </AuthProvider>
+    </ThemeProvider>
     </ErrorBoundary>
   );
 }

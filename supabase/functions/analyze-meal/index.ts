@@ -13,6 +13,91 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+// Verified IFCT / USDA per-100g nutrition densities to stabilize LLM calorie variance
+const REFERENCE_PER_100G: Array<{ match: RegExp; cal: number; p: number; c: number; f: number }> = [
+  { match: /\b(brown rice)\b/i, cal: 111, p: 2.6, c: 23, f: 0.9 },
+  { match: /\b(steamed rice|white rice|basmati rice|jasmine rice|plain rice)\b/i, cal: 130, p: 2.7, c: 28, f: 0.3 },
+  { match: /\b(roti|chapati|phulka)\b/i, cal: 297, p: 9.0, c: 51, f: 5.5 },
+  { match: /\b(aloo paratha|stuffed paratha)\b/i, cal: 240, p: 5.0, c: 35, f: 8.5 },
+  { match: /\b(paratha)\b/i, cal: 310, p: 6.5, c: 42, f: 12.0 },
+  { match: /\b(naan)\b/i, cal: 290, p: 9.5, c: 50, f: 5.5 },
+  { match: /\b(dal makhani)\b/i, cal: 145, p: 5.5, c: 13, f: 7.5 },
+  { match: /\b(dal|daal|lentil)\b/i, cal: 95, p: 6.0, c: 13.5, f: 2.0 },
+  { match: /\b(rajma|kidney bean)\b/i, cal: 115, p: 7.0, c: 16, f: 2.5 },
+  { match: /\b(chole|chana masala|chickpea curry)\b/i, cal: 125, p: 6.2, c: 18, f: 3.2 },
+  { match: /\b(paneer butter masala|shahi paneer|paneer tikka masala)\b/i, cal: 180, p: 7.0, c: 7.0, f: 14.0 },
+  { match: /\b(palak paneer|saag paneer)\b/i, cal: 145, p: 7.2, c: 5.2, f: 10.5 },
+  { match: /\b(butter chicken|murgh makhani)\b/i, cal: 175, p: 11.0, c: 5.0, f: 12.0 },
+  { match: /\b(chicken curry)\b/i, cal: 140, p: 12.0, c: 4.0, f: 8.0 },
+  { match: /\b(chicken biryani)\b/i, cal: 155, p: 8.0, c: 18.0, f: 5.5 },
+  { match: /\b(veg biryani|biryani)\b/i, cal: 130, p: 3.5, c: 20.0, f: 4.0 },
+  { match: /\b(masala dosa)\b/i, cal: 175, p: 4.0, c: 27.0, f: 6.0 },
+  { match: /\b(dosa)\b/i, cal: 168, p: 4.0, c: 28.0, f: 4.5 },
+  { match: /\b(idli)\b/i, cal: 120, p: 3.5, c: 24.0, f: 0.5 },
+  { match: /\b(poha)\b/i, cal: 130, p: 2.8, c: 22.0, f: 3.5 },
+  { match: /\b(upma)\b/i, cal: 115, p: 2.8, c: 18.0, f: 3.5 },
+  { match: /\b(khichdi)\b/i, cal: 120, p: 4.5, c: 19.5, f: 2.5 },
+  { match: /\b(curd|yogurt|dahi|raita)\b/i, cal: 60, p: 4.0, c: 4.5, f: 2.8 },
+  { match: /\b(boiled egg|egg)\b/i, cal: 155, p: 13.0, c: 1.1, f: 11.0 },
+  { match: /\b(grilled chicken|chicken breast|tandoori chicken)\b/i, cal: 165, p: 26.0, c: 1.5, f: 5.5 },
+];
+
+function calibrateMealResult(raw: any) {
+  if (!raw || !Array.isArray(raw.items)) return raw;
+
+  const calibratedItems = raw.items.map((item: any) => {
+    const rawGrams = Math.max(10, Number(item.estimated_grams) || 120);
+    // Snap to nearest 5g to eliminate minor jitter across scans
+    const grams = Math.max(10, Math.round(rawGrams / 5) * 5);
+    const name = String(item.name || "Detected Food");
+    const ref = REFERENCE_PER_100G.find((r) => r.match.test(name));
+
+    let protein_g = Math.round((Number(item.protein_g) || 0) * 10) / 10;
+    let carbs_g = Math.round((Number(item.carbs_g) || 0) * 10) / 10;
+    let fat_g = Math.round((Number(item.fat_g) || 0) * 10) / 10;
+    let calories = Math.round(Number(item.calories) || 0);
+
+    if (ref) {
+      const factor = grams / 100;
+      calories = Math.round(ref.cal * factor);
+      protein_g = Math.round(ref.p * factor * 10) / 10;
+      carbs_g = Math.round(ref.c * factor * 10) / 10;
+      fat_g = Math.round(ref.f * factor * 10) / 10;
+    } else {
+      // Enforce Atwater energy consistency if LLM calories drift >12% from its macros
+      const atwater = Math.round(protein_g * 4 + carbs_g * 4 + fat_g * 9);
+      if (atwater > 0 && Math.abs(calories - atwater) / atwater > 0.12) {
+        calories = atwater;
+      }
+    }
+
+    return {
+      ...item,
+      estimated_grams: grams,
+      calories,
+      protein_g,
+      carbs_g,
+      fat_g,
+    };
+  });
+
+  const totals = calibratedItems.reduce(
+    (acc: any, it: any) => ({
+      calories: Math.round(acc.calories + it.calories),
+      protein_g: Math.round((acc.protein_g + it.protein_g) * 10) / 10,
+      carbs_g: Math.round((acc.carbs_g + it.carbs_g) * 10) / 10,
+      fat_g: Math.round((acc.fat_g + it.fat_g) * 10) / 10,
+    }),
+    { calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0 }
+  );
+
+  return {
+    ...raw,
+    items: calibratedItems,
+    totals,
+  };
+}
+
 const SYSTEM_PROMPT = `You are a world-class clinical nutrition analyst with deep expertise in computer vision food estimation and regional cuisines worldwide.
 You are inspecting a meal photo. To achieve utmost accuracy, apply a rigorous 4-step volumetric density reasoning process:
 1. Segment each distinct food item visible on the plate/table (identify specific regional dishes, mixed curries, breads, sides, proteins).
@@ -22,7 +107,8 @@ You are inspecting a meal photo. To achieve utmost accuracy, apply a rigorous 4-
 
 Rules:
 - Be precise with cuisine-specific names (e.g. "Dal Makhani", "Tandoori Roti", "Chicken Tikka", "Steamed Jasmine Rice", "Avocado Toast with Poached Egg").
-- Provide realistic net gram weights for every item.
+- Anchor portions to standard household sizes (1 roti/chapati = 35-40g, 1 medium katori/bowl curry or dal = 160-180g, 1 cup cooked rice = 160-180g, 1 boiled egg = 50g).
+- Round net gram weights to the nearest 5g and ensure calories match (protein*4 + carbs*4 + fat*9).
 - Output ONLY valid JSON. No preamble, no markdown fences.
 
 Output schema:
@@ -268,7 +354,8 @@ serve(async (req) => {
         body: JSON.stringify({
           model: modelName,
           max_tokens: 1000,
-          temperature: 0.2,
+          temperature: 0,
+          seed: 42,
           messages: [
             { role: "system", content: systemPrompt },
             { role: "user", content: userContent },
@@ -352,6 +439,9 @@ serve(async (req) => {
       if (!match) throw new Error("Invalid JSON response from nutrition model");
       parsed = JSON.parse(match[0]);
     }
+
+    // Calibrate items against verified IFCT/USDA per-100g densities & Atwater energy
+    parsed = calibrateMealResult(parsed);
 
     // Only count scan usage after a successful AI vision response
     if (step === "identify") {

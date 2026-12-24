@@ -1,16 +1,21 @@
 import { useState } from "react";
 import { NavLink } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
+import { useTheme } from "../contexts/ThemeContext";
 import "./Sidebar.css";
 
 const NAV_ITEMS = [
   { to: "/app", icon: "📊", label: "Dashboard", end: true },
   { to: "/app/scan", icon: "📷", label: "Scan Meal", end: false },
   { to: "/app/solver", icon: "🎯", label: "Meal Solver", end: false },
+  { to: "/app/planner", icon: "🗓️", label: "Meal Planner", end: false },
+  { to: "/app/assistant", icon: "🤖", label: "AI Coach", end: false },
   { to: "/app/fridge", icon: "🧊", label: "Fridge Plan", end: false },
   { to: "/app/menu-scan", icon: "📜", label: "Menu Scan", end: false },
+  { to: "/app/compare", icon: "⚖️", label: "Compare", end: false },
   { to: "/app/battles", icon: "⚔️", label: "Battles", end: false },
   { to: "/app/quiz", icon: "🧠", label: "Food Quiz", end: false },
+  { to: "/app/recipes", icon: "🍲", label: "Recipes", end: false },
   { to: "/app/history", icon: "📅", label: "History", end: false },
   { to: "/app/goals", icon: "🏆", label: "Goals", end: false },
   { to: "/app/settings", icon: "⚙️", label: "Settings", end: false },
@@ -27,6 +32,7 @@ type SidebarProps = {
 
 export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
   const { profile, signOut } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const [moreOpen, setMoreOpen] = useState(false);
 
   const initials = profile?.full_name
@@ -91,6 +97,14 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
               </div>
             )}
           </div>
+          <button
+            className="sidebar__sign-out"
+            onClick={toggleTheme}
+            title="Toggle theme"
+            style={{ marginBottom: 6 }}
+          >
+            {collapsed ? (theme === "dark" ? "☀️" : "🌙") : theme === "dark" ? "☀️ Light Mode" : "🌙 Dark Mode"}
+          </button>
           <button
             className="sidebar__sign-out"
             onClick={signOut}
@@ -159,6 +173,14 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
                 </NavLink>
               ))}
             </div>
+            <button
+              type="button"
+              className="mobile-more-sheet__signout"
+              style={{ background: "var(--surface-2)", color: "var(--ink)" }}
+              onClick={toggleTheme}
+            >
+              {theme === "dark" ? "☀️ Switch to Light Mode" : "🌙 Switch to Dark Mode"}
+            </button>
             <button
               type="button"
               className="mobile-more-sheet__signout"

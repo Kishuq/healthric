@@ -5,43 +5,48 @@
    ============================================================ */
 
 :root {
-  /* Core palette — warm editorial */
-  --paper: #F1EEE6;
-  --ink: #2B2620;
-  --steel: #8B8D8A;
-  --steel-dark: #5C5E5A;
-  --gold: #C68A2E;
-  --green: #4C6B4F;
-  --chili: #A83A2C;
-  --line: rgba(43, 38, 32, 0.14);
+  /* Core palette — Forest Green, Soft Lime & Off-White */
+  --forest: #1B4332;
+  --forest-mid: #2D6A4F;
+  --lime: #84CC16;
+  --lime-soft: #ECFCCB;
+
+  --paper: #FAF9F5;
+  --ink: #14241B;
+  --steel: #6B7C72;
+  --steel-dark: #43554B;
+  --gold: #2D6A4F;
+  --green: #1B4332;
+  --chili: #B9382C;
+  --line: rgba(20, 36, 27, 0.12);
 
   /* Extended palette */
-  --paper-dark: #E9E5DA;
-  --paper-darker: #E3DECF;
-  --paper-light: #F7F5F0;
-  --ink-light: rgba(43, 38, 32, 0.7);
-  --gold-bg: rgba(198, 138, 46, 0.12);
-  --green-bg: rgba(76, 107, 79, 0.14);
-  --chili-bg: rgba(168, 58, 44, 0.12);
+  --paper-dark: #F1F3EC;
+  --paper-darker: #E6EBE0;
+  --paper-light: #FFFFFF;
+  --ink-light: rgba(20, 36, 27, 0.72);
+  --gold-bg: rgba(132, 204, 22, 0.16);
+  --green-bg: rgba(45, 106, 79, 0.14);
+  --chili-bg: rgba(185, 56, 44, 0.12);
 
   /* ── Glassmorphism tokens ─────────────────────────────── */
-  --glass-bg: rgba(255, 255, 255, 0.6);
-  --glass-bg-strong: rgba(255, 255, 255, 0.8);
-  --glass-border: rgba(255, 255, 255, 0.4);
+  --glass-bg: rgba(255, 255, 255, 0.78);
+  --glass-bg-strong: rgba(255, 255, 255, 0.92);
+  --glass-border: rgba(27, 67, 50, 0.12);
   --glass-blur: 12px;
   --glass-blur-strong: 20px;
 
   /* ── Gradient accents ─────────────────────────────────── */
-  --gradient-gold: linear-gradient(135deg, #C68A2E, #E5B85C);
-  --gradient-green: linear-gradient(135deg, #4C6B4F, #6B9E6E);
-  --gradient-chili: linear-gradient(135deg, #A83A2C, #D45A4A);
-  --gradient-hero: linear-gradient(135deg, rgba(198, 138, 46, 0.08), rgba(76, 107, 79, 0.06), rgba(168, 58, 44, 0.04));
-  --gradient-ring: conic-gradient(from 220deg, #C68A2E, #E5B85C, #6B9E6E, #4C6B4F, #C68A2E);
-  --gradient-shimmer: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.4) 50%, transparent 100%);
+  --gradient-gold: linear-gradient(135deg, #1B4332, #2D6A4F);
+  --gradient-green: linear-gradient(135deg, #2D6A4F, #84CC16);
+  --gradient-chili: linear-gradient(135deg, #B9382C, #DC5B4F);
+  --gradient-hero: linear-gradient(135deg, rgba(27, 67, 50, 0.08), rgba(132, 204, 22, 0.08), rgba(250, 249, 245, 0.4));
+  --gradient-ring: conic-gradient(from 220deg, #1B4332, #2D6A4F, #84CC16, #A3E635, #1B4332);
+  --gradient-shimmer: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.45) 50%, transparent 100%);
 
   /* ── Glow tokens ──────────────────────────────────────── */
-  --glow-gold: 0 0 20px rgba(198, 138, 46, 0.25), 0 0 60px rgba(198, 138, 46, 0.1);
-  --glow-green: 0 0 20px rgba(76, 107, 79, 0.2), 0 0 60px rgba(76, 107, 79, 0.08);
+  --glow-gold: 0 0 20px rgba(45, 106, 79, 0.22), 0 0 48px rgba(132, 204, 22, 0.14);
+  --glow-green: 0 0 20px rgba(27, 67, 50, 0.2), 0 0 48px rgba(45, 106, 79, 0.1);
   --glow-blue: 0 0 20px rgba(59, 130, 246, 0.2), 0 0 60px rgba(59, 130, 246, 0.08);
   --glow-purple: 0 0 20px rgba(139, 92, 246, 0.2), 0 0 60px rgba(139, 92, 246, 0.08);
   --glow-orange: 0 0 20px rgba(245, 158, 11, 0.2), 0 0 60px rgba(245, 158, 11, 0.08);
@@ -115,12 +120,12 @@
   --header-height: 64px;
   --bottom-tab-height: 64px;
 
-  /* Dashboard surface colors */
-  --surface-0: #FAFAF8;
+  /* Dashboard surface colors — Off-White & Soft Sage */
+  --surface-0: #FAF9F5;
   --surface-1: #FFFFFF;
-  --surface-2: #F5F3EE;
-  --surface-border: rgba(43, 38, 32, 0.08);
-  --surface-hover: rgba(43, 38, 32, 0.04);
+  --surface-2: #F0F4EC;
+  --surface-border: rgba(27, 67, 50, 0.1);
+  --surface-hover: rgba(27, 67, 50, 0.05);
 
   /* Accent palette */
   --accent-blue: #3B82F6;
@@ -150,6 +155,38 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
+}
+
+/* ── Dark Mode Theme Tokens ───────────────────────────────── */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0B1410;
+  --paper-dark: #111F18;
+  --paper-darker: #172A21;
+  --paper-light: #16261E;
+  --ink: #ECF5EE;
+  --ink-light: rgba(236, 245, 238, 0.72);
+  --steel: #9BB0A3;
+  --steel-dark: #BDD0C4;
+  --gold: #A3E635;
+  --green: #6EE7B7;
+  --chili: #F87171;
+  --line: rgba(163, 230, 53, 0.14);
+  --gold-bg: rgba(163, 230, 53, 0.14);
+  --green-bg: rgba(110, 231, 183, 0.14);
+  --chili-bg: rgba(248, 113, 113, 0.14);
+
+  --surface-0: #0B1410;
+  --surface-1: #122019;
+  --surface-2: #182A21;
+  --surface-border: rgba(163, 230, 53, 0.14);
+  --surface-hover: rgba(163, 230, 53, 0.08);
+
+  --glass-bg: rgba(18, 32, 25, 0.82);
+  --glass-bg-strong: rgba(18, 32, 25, 0.94);
+  --glass-border: rgba(163, 230, 53, 0.16);
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-glass: 0 8px 32px rgba(0, 0, 0, 0.45);
 }
 
 /* ── Desktop blur upgrade ─────────────────────────────────── */
