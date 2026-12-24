@@ -51,17 +51,36 @@ export default function Assistant() {
   }, [session]);
 
   function buildLocalFallbackReply(prompt: string): string {
+    const q = prompt.toLowerCase();
     const budget = remainingCal ?? 500;
-    const foods = getAllFoods()
-      .filter((f) => f.calories <= Math.max(250, budget))
-      .sort((a, b) => b.protein_g - a.protein_g)
-      .slice(0, 4);
+    let pool = getAllFoods().filter((f) => f.calories <= Math.max(300, budget));
 
-    const list = foods
+    if (q.includes("indian") || q.includes("dal") || q.includes("roti") || q.includes("dinner") || q.includes("lunch")) {
+      const indian = pool.filter((f) => f.category === "Indian");
+      if (indian.length > 0) pool = indian;
+    }
+
+    if (q.includes("snack") || q.includes("light")) {
+      const snacks = pool.filter((f) => f.calories <= 300);
+      if (snacks.length > 0) pool = snacks;
+    }
+
+    if (q.includes("swap") || q.includes("healthier")) {
+      const swaps = pool.filter((f) => f.fat_g <= 14 && f.calories <= 380);
+      if (swaps.length > 0) pool = swaps;
+      return `Healthier swaps (under ~380 kcal & lower fat) for your ${budget} kcal budget:\n\n${swaps
+        .sort((a, b) => b.protein_g - a.protein_g)
+        .slice(0, 4)
+        .map((f) => `• ${f.name} (${f.serving}) — ${f.calories} kcal, P ${f.protein_g}g, F ${f.fat_g}g`)
+        .join("\n")}\n\nTip: Swap fried snacks/creamy gravies for Tandoori/grilled items, Moong Dal Chilla, Sprouts Chaat, or Roasted Makhana.`;
+    }
+
+    const picks = pool.sort((a, b) => b.protein_g - a.protein_g).slice(0, 4);
+    const list = picks
       .map((f) => `• ${f.name} (${f.serving}) — ${f.calories} kcal, ${f.protein_g}g protein`)
       .join("\n");
 
-    return `Based on your remaining ~${budget} kcal${remainingProtein !== null ? ` and ${remainingProtein}g protein gap` : ""}, here are smart picks for "${prompt}":\n\n${list}\n\nTip: Pair dal/paneer/curd with roti or sprouts for better satiety and protein balance.`;
+    return `Smart picks for "${prompt}" (Remaining: ~${budget} kcal${remainingProtein !== null ? `, ${remainingProtein}g protein` : ""}):\n\n${list}`;
   }
 
   async function sendMessage(text: string) {
