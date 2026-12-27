@@ -40,6 +40,20 @@ const REFERENCE_PER_100G: Array<{ match: RegExp; cal: number; p: number; c: numb
   { match: /\b(curd|yogurt|dahi|raita)\b/i, cal: 60, p: 4.0, c: 4.5, f: 2.8 },
   { match: /\b(boiled egg|egg)\b/i, cal: 155, p: 13.0, c: 1.1, f: 11.0 },
   { match: /\b(grilled chicken|chicken breast|tandoori chicken)\b/i, cal: 165, p: 26.0, c: 1.5, f: 5.5 },
+  { match: /\b(bhel puri|bhel)\b/i, cal: 167, p: 3.3, c: 28.0, f: 4.7 },
+  { match: /\b(pani puri|golgappa|puchka)\b/i, cal: 131, p: 2.5, c: 22.5, f: 3.1 },
+  { match: /\b(moong dal chilla|moong chilla)\b/i, cal: 150, p: 10.0, c: 18.0, f: 4.3 },
+  { match: /\b(besan chilla|besan cheela)\b/i, cal: 164, p: 8.6, c: 18.5, f: 5.7 },
+  { match: /\b(dhokla|khaman)\b/i, cal: 147, p: 5.3, c: 24.0, f: 3.3 },
+  { match: /\b(methi thepla|thepla)\b/i, cal: 267, p: 6.7, c: 37.8, f: 8.9 },
+  { match: /\b(sambar|sambhar)\b/i, cal: 65, p: 3.0, c: 10.0, f: 1.5 },
+  { match: /\b(medu vada|vada)\b/i, cal: 264, p: 7.3, c: 29.0, f: 12.7 },
+  { match: /\b(uttapam)\b/i, cal: 156, p: 4.4, c: 26.3, f: 3.8 },
+  { match: /\b(bhindi|okra)\b/i, cal: 94, p: 1.9, c: 8.9, f: 5.6 },
+  { match: /\b(matar paneer)\b/i, cal: 155, p: 7.5, c: 9.0, f: 10.0 },
+  { match: /\b(paneer tikka)\b/i, cal: 200, p: 13.1, c: 5.0, f: 13.8 },
+  { match: /\b(makhana|fox nut)\b/i, cal: 367, p: 10.0, c: 73.0, f: 3.3 },
+  { match: /\b(roasted chana)\b/i, cal: 363, p: 20.0, c: 60.0, f: 5.0 },
 ];
 
 function calibrateMealResult(raw: any) {
@@ -167,7 +181,7 @@ serve(async (req) => {
   }
 
   try {
-    const { step, imageBase64, itemsContext, userAnswers } = await req.json();
+    const { step, imageBase64, itemsContext, userAnswers, userHint } = await req.json();
 
     // ── JWT Verification ──────────────────────────────────────
     // Verify the caller's Supabase JWT before spending API budget.
@@ -199,11 +213,12 @@ serve(async (req) => {
       });
     }
 
-    // ── Rate Limiting (free tier: 5 successful scans/day) ─────────
+    // ── Rate Limiting (free tier: 5 successful scans/day; free refinement when userHint is provided) ──
     let shouldConsumeBonus = false;
     let shouldRecordAttempt = false;
+    const isCorrectionRefinement = typeof userHint === "string" && userHint.trim().length > 0;
 
-    if (step === "identify") {
+    if (step === "identify" && !isCorrectionRefinement) {
       const FREE_DAILY_LIMIT = 5;
 
       // Check user's subscription plan
@@ -323,7 +338,10 @@ serve(async (req) => {
       mediaType = dataUrlMatch ? dataUrlMatch[1].toLowerCase() : "image/jpeg";
       cleanImageData = dataUrlMatch ? dataUrlMatch[2] : imageBase64;
       systemPrompt = SYSTEM_PROMPT;
-      userText = "Identify the food items in this meal photo.";
+      const trimmedHint = typeof userHint === "string" ? userHint.trim() : "";
+      userText = trimmedHint
+        ? `The user clarified what this meal actually is: "${trimmedHint}". Re-analyze the photo using this exact description, estimate realistic gram weights from the plate, and return accurate calories & macros.`
+        : "Identify the food items in this meal photo.";
     } else if (step === "finalize") {
       systemPrompt = FINALIZE_SYSTEM_PROMPT;
       userText = `Identified items: ${JSON.stringify(itemsContext)}\nUser answers to clarifying questions: ${JSON.stringify(userAnswers)}`;
@@ -443,8 +461,8 @@ serve(async (req) => {
     // Calibrate items against verified IFCT/USDA per-100g densities & Atwater energy
     parsed = calibrateMealResult(parsed);
 
-    // Only count scan usage after a successful AI vision response
-    if (step === "identify") {
+    // Only count scan usage after a successful AI vision response (never for userHint corrections)
+    if (step === "identify" && !isCorrectionRefinement) {
       if (shouldConsumeBonus) {
         const { data: prof } = await supabase
           .from("profiles")

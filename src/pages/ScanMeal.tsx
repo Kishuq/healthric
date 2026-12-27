@@ -57,6 +57,9 @@ export default function ScanMeal() {
   const [result, setResult] = useState<AccurateMealResult | null>(null);
   const [selectedModifiers, setSelectedModifiers] = useState<HiddenFatModifier[]>([]);
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
+  const [lastImageBase64, setLastImageBase64] = useState<string | null>(null);
+  const [correctionHint, setCorrectionHint] = useState<string>("");
+  const [reanalyzing, setReanalyzing] = useState<boolean>(false);
   const [saveSuccess, setSaveSuccess] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -136,6 +139,8 @@ export default function ScanMeal() {
     setLoading(true);
     setError(null);
     setImagePreview(previewUrl);
+    setLastImageBase64(base64);
+    setCorrectionHint("");
 
     try {
       setAnalysisStatus("Analyzing meal with AI vision...");
@@ -388,9 +393,28 @@ export default function ScanMeal() {
     }
   }
 
+  async function handleReanalyzeWithHint() {
+    if (!lastImageBase64 || !correctionHint.trim() || reanalyzing) return;
+    setReanalyzing(true);
+    setError(null);
+    try {
+      const updated = await analyzeMealAccurately(lastImageBase64, plateSize, correctionHint.trim());
+      setResult(updated);
+      setSelectedModifiers([]);
+      setEditingItemId(null);
+      setCorrectionHint("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Re-analysis failed. Please try again.");
+    } finally {
+      setReanalyzing(false);
+    }
+  }
+
   function handleReset() {
     setStep("capture");
     setImagePreview(null);
+    setLastImageBase64(null);
+    setCorrectionHint("");
     setResult(null);
     setSelectedModifiers([]);
     setError(null);
@@ -566,6 +590,7 @@ export default function ScanMeal() {
       ) : (
         /* ── Scan Result: High Accuracy Food & Calorie Breakdown ── */
         <div className="result-view-wrapper">
+          {error && <div className="scanner-error-toast" style={{ marginBottom: 12 }}>{error}</div>}
           {result && (
             <div className="accurate-result-card">
               {/* Photo preview + Accuracy score badge */}
@@ -704,6 +729,49 @@ export default function ScanMeal() {
                       </div>
                     );
                   })}
+                </div>
+              </div>
+
+              {/* Wrong Dish? Describe & Re-Analyze with AI */}
+              <div
+                style={{
+                  background: "rgba(132, 204, 22, 0.08)",
+                  border: "1px solid rgba(132, 204, 22, 0.28)",
+                  borderRadius: 14,
+                  padding: "12px 14px",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 8,
+                }}
+              >
+                <span style={{ fontSize: "0.82rem", fontWeight: 600, color: "#bef264" }}>
+                  🤖 Wrong dish detected? Tell AI what it actually is:
+                </span>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <input
+                    type="text"
+                    value={correctionHint}
+                    onChange={(e) => setCorrectionHint(e.target.value)}
+                    placeholder="e.g. 2 Moong Dal Chilla with curd, not dosa"
+                    style={{
+                      flex: 1,
+                      minWidth: 180,
+                      padding: "8px 10px",
+                      borderRadius: 8,
+                      border: "1px solid rgba(255,255,255,0.16)",
+                      background: "rgba(0,0,0,0.28)",
+                      color: "#fff",
+                      fontSize: "0.84rem",
+                    }}
+                  />
+                  <Button
+                    variant="secondary"
+                    onClick={handleReanalyzeWithHint}
+                    loading={reanalyzing}
+                    disabled={!correctionHint.trim() || reanalyzing}
+                  >
+                    🔄 Re-Analyze
+                  </Button>
                 </div>
               </div>
 

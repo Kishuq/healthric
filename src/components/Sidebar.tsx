@@ -9,7 +9,6 @@ const NAV_ITEMS = [
   { to: "/app/scan", icon: "📷", label: "Scan Meal", end: false },
   { to: "/app/solver", icon: "🎯", label: "Meal Solver", end: false },
   { to: "/app/planner", icon: "🗓️", label: "Meal Planner", end: false },
-  { to: "/app/assistant", icon: "🤖", label: "AI Coach", end: false },
   { to: "/app/fridge", icon: "🧊", label: "Fridge Plan", end: false },
   { to: "/app/menu-scan", icon: "📜", label: "Menu Scan", end: false },
   { to: "/app/compare", icon: "⚖️", label: "Compare", end: false },

@@ -27,7 +27,6 @@ const FoodQuiz = lazy(() => import("./pages/FoodQuiz"));
 const MenuScan = lazy(() => import("./pages/MenuScan"));
 const SocialBattles = lazy(() => import("./pages/SocialBattles"));
 const Recipes = lazy(() => import("./pages/Recipes"));
-const Assistant = lazy(() => import("./pages/Assistant"));
 const MealPlanner = lazy(() => import("./pages/MealPlanner"));
 const CompareFoods = lazy(() => import("./pages/CompareFoods"));
 const LegalPage = lazy(() => import("./pages/LegalPage"));
@@ -121,7 +120,6 @@ export default function App() {
               <Route path="menu-scan" element={<MenuScan />} />
               <Route path="battles" element={<SocialBattles />} />
               <Route path="recipes" element={<Recipes />} />
-              <Route path="assistant" element={<Assistant />} />
               <Route path="planner" element={<MealPlanner />} />
               <Route path="compare" element={<CompareFoods />} />
               <Route path="settings" element={<Settings />} />

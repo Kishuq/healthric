@@ -65,6 +65,8 @@ const DB: FoodEntry[] = [
   { name: "Sprouts Chaat", category: "Indian", serving: "1 bowl (150g)", calories: 150, protein_g: 10, carbs_g: 24, fat_g: 1.5, keywords: ["sprouts", "chaat", "moong", "snack"] },
   { name: "Roasted Makhana (Fox Nuts)", category: "Indian", serving: "1 bowl (30g)", calories: 110, protein_g: 3, carbs_g: 22, fat_g: 1, keywords: ["makhana", "fox nuts", "snack", "low calorie"] },
   { name: "Roasted Chana", category: "Indian", serving: "1 handful (40g)", calories: 145, protein_g: 8, carbs_g: 24, fat_g: 2, keywords: ["chana", "chickpeas", "snack", "protein"] },
+  { name: "Bhel Puri", category: "Indian", serving: "1 plate (150g)", calories: 250, protein_g: 5, carbs_g: 42, fat_g: 7, keywords: ["bhel", "bhel puri", "chaat", "street food", "snack"] },
+  { name: "Pani Puri", category: "Indian", serving: "6 pieces (160g)", calories: 210, protein_g: 4, carbs_g: 36, fat_g: 5, keywords: ["pani puri", "golgappa", "puchka", "chaat", "snack"] },
 
   // ── American / Western ──────────────────────────────────
   { name: "Grilled Chicken Breast", category: "American", serving: "1 piece (150g)", calories: 230, protein_g: 43, carbs_g: 0, fat_g: 5, keywords: ["grilled chicken", "chicken breast", "chicken"] },

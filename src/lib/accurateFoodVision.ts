@@ -98,24 +98,26 @@ export function adjustItemMultiplier(
 /**
  * High-accuracy AI meal analyzer caller with intelligent smart-fallback.
  */
-function hashImageAndPlate(base64: string, plateSize: PlateSize): string {
-  // Fast FNV-1a 32-bit hash over sampled chunks + length for instant identical-image detection
+function hashImageAndPlate(base64: string, plateSize: PlateSize, userHint?: string): string {
+  // Fast FNV-1a 32-bit hash over sampled chunks + length + optional user hint
   let h = 2166136261;
   const step = Math.max(1, Math.floor(base64.length / 512));
   for (let i = 0; i < base64.length; i += step) {
     h ^= base64.charCodeAt(i);
     h = Math.imul(h, 16777619);
   }
-  return `healthric_scan_${plateSize}_${base64.length}_${h >>> 0}`;
+  const hintKey = userHint ? userHint.trim().toLowerCase() : "";
+  return `healthric_scan_${plateSize}_${base64.length}_${h >>> 0}_${hintKey}`;
 }
 
 export async function analyzeMealAccurately(
   imageBase64: string,
-  plateSize: PlateSize = "standard"
+  plateSize: PlateSize = "standard",
+  userHint?: string
 ): Promise<AccurateMealResult> {
   const scale = PLATE_SCALE_FACTORS[plateSize].factor;
   const cleanBase64 = imageBase64.includes(",") ? imageBase64.split(",")[1] : imageBase64;
-  const cacheKey = hashImageAndPlate(cleanBase64, plateSize);
+  const cacheKey = hashImageAndPlate(cleanBase64, plateSize, userHint);
 
   const cached = sessionStorage.getItem(cacheKey);
   if (cached) {
@@ -145,6 +147,7 @@ export async function analyzeMealAccurately(
       step: "identify",
       imageBase64: cleanBase64,
       plateScale: scale,
+      ...(userHint?.trim() ? { userHint: userHint.trim() } : {}),
     },
   });
 
