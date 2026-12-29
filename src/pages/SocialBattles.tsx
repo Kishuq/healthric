@@ -8,7 +8,6 @@ import {
   RIVAL_BOTS,
   generateChallengeCode,
 } from "../lib/battleEngine";
-import Button from "../components/Button";
 import "./SocialBattles.css";
 
 export default function SocialBattles() {

@@ -9,7 +9,7 @@ import CalorieChart from "../components/CalorieChart";
 import Button from "../components/Button";
 import InviteModal from "../components/InviteModal";
 import AdNative from "../components/AdNative";
-import { getScanAllowance, ScanAllowance, awardBonusScans } from "../lib/referralEngine";
+import { getScanAllowance, ScanAllowance } from "../lib/referralEngine";
 import "./Dashboard.css";
 
 type MealLog = {

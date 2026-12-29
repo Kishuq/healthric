@@ -21,7 +21,7 @@ const DEFAULT_TARGETS = {
 };
 
 export default function Goals() {
-  const { profile, session } = useAuth();
+  const { session } = useAuth();
   const [activePreset, setActivePreset] = useState<GoalPreset>("maintain");
   const [targets, setTargets] = useState({
     calories: DEFAULT_TARGETS.calories,

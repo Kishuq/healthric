@@ -11,10 +11,20 @@ import {
   AccurateMealResult,
   HIDDEN_FAT_MODIFIERS,
   HiddenFatModifier,
+  PreparationStyle,
   analyzeMealAccurately,
   adjustItemMultiplier,
+  applyMealPrepStyle,
+  recalculateItemWithCatalog,
   recalculateMealTotals,
 } from "../lib/accurateFoodVision";
+import { PREP_STYLE_LABELS } from "../lib/indianFoodCatalog";
+import { computeCalorieBreakdown, roundCalories, roundMacro } from "../lib/nutritionEngine";
+import {
+  CooldownState,
+  ScanCooldownError,
+  fetchServerCooldownState,
+} from "../lib/scanScheduler";
 import {
   getScanAllowance,
   consumeScan,
@@ -22,9 +32,9 @@ import {
   claimRewardedAdScan,
 } from "../lib/referralEngine";
 import Button from "../components/Button";
-import AdBanner from "../components/AdBanner";
 import InviteModal from "../components/InviteModal";
 import RewardedAdModal from "../components/RewardedAdModal";
+import ScanCooldownOverlay from "../components/ScanCooldownOverlay";
 import "./ScanMeal.css";
 
 export default function ScanMeal() {
@@ -62,12 +72,20 @@ export default function ScanMeal() {
   const [reanalyzing, setReanalyzing] = useState<boolean>(false);
   const [saveSuccess, setSaveSuccess] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [cooldownState, setCooldownState] = useState<CooldownState | null>(null);
+  const [pendingScan, setPendingScan] = useState<{ base64: string; previewUrl: string } | null>(null);
+  const inFlightRef = useRef<boolean>(false);
 
   const userId = session?.user?.id || "guest";
 
-  // Load scan allowance on mount
+  // Load scan allowance & server-side cooldown on mount (prevents refresh/multi-tab bypass)
   useEffect(() => {
     refreshAllowance();
+    fetchServerCooldownState(userId).then((cd) => {
+      if (cd && step === "capture") {
+        setCooldownState(cd);
+      }
+    });
   }, [userId]);
 
   async function refreshAllowance() {
@@ -129,13 +147,15 @@ export default function ScanMeal() {
     startCamera(nextMode);
   }
 
-  // ── Core Scan Pipeline ──────────────────────────────────
+  // ── Core Scan Pipeline (deduplicated + preserves image on cooldown) ──
   async function processMealScan(base64: string, previewUrl: string) {
+    if (inFlightRef.current) return; // prevent duplicate API calls from one action
     if (!allowance?.isPro && (allowance?.totalAvailable ?? 0) <= 0) {
       setShowInviteModal(true);
       return;
     }
 
+    inFlightRef.current = true;
     setLoading(true);
     setError(null);
     setImagePreview(previewUrl);
@@ -146,6 +166,8 @@ export default function ScanMeal() {
       setAnalysisStatus("Analyzing meal with AI vision...");
       const scanResult = await analyzeMealAccurately(base64, plateSize);
 
+      setPendingScan(null);
+      setCooldownState(null);
       setResult(scanResult);
       setSelectedModifiers([]);
       setStep("result");
@@ -154,13 +176,26 @@ export default function ScanMeal() {
       await consumeScan(userId);
       await refreshAllowance();
     } catch (err) {
-      console.error("Meal scan error:", err);
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Analysis failed. Please try again with clear lighting."
-      );
+      if (err instanceof ScanCooldownError) {
+        // Preserve uploaded image so user never loses their scan during cooldown/rate-limit
+        setPendingScan({ base64, previewUrl });
+        setCooldownState({
+          reason: err.reason,
+          cooldownSeconds: err.cooldownSeconds,
+          retryAt: err.retryAt,
+          quotaExhausted: err.quotaExhausted,
+          message: err.message,
+        });
+      } else {
+        console.error("Meal scan error:", err);
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Analysis failed. Please try again with clear lighting."
+        );
+      }
     } finally {
+      inFlightRef.current = false;
       setLoading(false);
     }
   }
@@ -215,10 +250,12 @@ export default function ScanMeal() {
   // ── Result Portion Multipliers & Fat Modifiers ──────────
   function handleMultiplierChange(itemId: string, multiplier: number) {
     if (!result) return;
-    const updatedItems = result.items.map((it) =>
-      it.id === itemId ? adjustItemMultiplier(it, multiplier) : it
+    const updatedItems = computeCalorieBreakdown(
+      result.items.map((it) =>
+        it.id === itemId ? adjustItemMultiplier(it, multiplier) : it
+      )
     );
-    const totals = recalculateMealTotals(updatedItems);
+    const totals = recalculateMealTotals(updatedItems, result.prepStyle);
 
     // Reapply active modifiers to totals
     const modCalories = selectedModifiers.reduce((acc, m) => acc + m.calories, 0);
@@ -229,8 +266,44 @@ export default function ScanMeal() {
       items: updatedItems,
       totals: {
         ...totals,
-        calories: totals.calories + modCalories,
-        fat_g: Math.round((totals.fat_g + modFat) * 10) / 10,
+        calories: roundCalories(totals.calories + modCalories),
+        fat_g: roundMacro(totals.fat_g + modFat),
+        calorieRange: {
+          min: roundCalories(totals.calorieRange.min + modCalories),
+          max: roundCalories(totals.calorieRange.max + modCalories),
+        },
+      },
+    });
+  }
+
+  function handlePrepStyleChange(prepStyle: PreparationStyle) {
+    if (!result) return;
+    setResult(applyMealPrepStyle(result, prepStyle, selectedModifiers));
+  }
+
+  function handleSelectAlternative(itemId: string, altName: string) {
+    if (!result) return;
+    const updatedItems = computeCalorieBreakdown(
+      result.items.map((it) =>
+        it.id === itemId
+          ? recalculateItemWithCatalog(it, { name: altName, confidence: "high" })
+          : it
+      )
+    );
+    const baseTotals = recalculateMealTotals(updatedItems, result.prepStyle);
+    const modCalories = selectedModifiers.reduce((acc, m) => acc + m.calories, 0);
+    const modFat = selectedModifiers.reduce((acc, m) => acc + m.fat_g, 0);
+    setResult({
+      ...result,
+      items: updatedItems,
+      totals: {
+        ...baseTotals,
+        calories: roundCalories(baseTotals.calories + modCalories),
+        fat_g: roundMacro(baseTotals.fat_g + modFat),
+        calorieRange: {
+          min: roundCalories(baseTotals.calorieRange.min + modCalories),
+          max: roundCalories(baseTotals.calorieRange.max + modCalories),
+        },
       },
     });
   }
@@ -248,7 +321,7 @@ export default function ScanMeal() {
     }
     setSelectedModifiers(updatedModifiers);
 
-    const baseTotals = recalculateMealTotals(result.items);
+    const baseTotals = recalculateMealTotals(result.items, result.prepStyle);
     const modCalories = updatedModifiers.reduce((acc, m) => acc + m.calories, 0);
     const modFat = updatedModifiers.reduce((acc, m) => acc + m.fat_g, 0);
 
@@ -256,24 +329,33 @@ export default function ScanMeal() {
       ...result,
       totals: {
         ...baseTotals,
-        calories: baseTotals.calories + modCalories,
-        fat_g: Math.round((baseTotals.fat_g + modFat) * 10) / 10,
+        calories: roundCalories(baseTotals.calories + modCalories),
+        fat_g: roundMacro(baseTotals.fat_g + modFat),
+        calorieRange: {
+          min: roundCalories(baseTotals.calorieRange.min + modCalories),
+          max: roundCalories(baseTotals.calorieRange.max + modCalories),
+        },
       },
     });
   }
 
   function recomputeWithItems(updatedItems: AccurateMealItem[]) {
     if (!result) return;
-    const baseTotals = recalculateMealTotals(updatedItems);
+    const withPct = computeCalorieBreakdown(updatedItems);
+    const baseTotals = recalculateMealTotals(withPct, result.prepStyle);
     const modCalories = selectedModifiers.reduce((acc, m) => acc + m.calories, 0);
     const modFat = selectedModifiers.reduce((acc, m) => acc + m.fat_g, 0);
     setResult({
       ...result,
-      items: updatedItems,
+      items: withPct,
       totals: {
         ...baseTotals,
-        calories: baseTotals.calories + modCalories,
-        fat_g: Math.round((baseTotals.fat_g + modFat) * 10) / 10,
+        calories: roundCalories(baseTotals.calories + modCalories),
+        fat_g: roundMacro(baseTotals.fat_g + modFat),
+        calorieRange: {
+          min: roundCalories(baseTotals.calorieRange.min + modCalories),
+          max: roundCalories(baseTotals.calorieRange.max + modCalories),
+        },
       },
     });
   }
@@ -292,7 +374,7 @@ export default function ScanMeal() {
         ...it,
         [field]: num,
         ...(field === "calories" ? { baseCalories: num } : {}),
-        ...(field === "currentGrams" ? { baseGrams: num } : {}),
+        ...(field === "currentGrams" ? { baseGrams: num, weightSource: "measured" as const } : {}),
       };
     });
     recomputeWithItems(updatedItems);
@@ -309,16 +391,25 @@ export default function ScanMeal() {
     const newItem: AccurateMealItem = {
       id: newId,
       name: "Custom Item",
-      estimatedPortion: "100g",
+      prepStyle: result.prepStyle,
+      estimatedPortion: "100g (measured)",
       baseGrams: 100,
       currentGrams: 100,
+      weightSource: "measured",
       baseCalories: 150,
       calories: 150,
       protein_g: 5,
       carbs_g: 20,
       fat_g: 5,
+      fiber_g: 2,
+      estimatedOilG: 0,
+      caloriePct: 0,
+      calorieRange: { min: 135, max: 165 },
       portionMultiplier: 1.0,
       confidence: "high",
+      isCatalogVerified: false,
+      sourceLabel: "Manual entry",
+      alternatives: [],
     };
     recomputeWithItems([...result.items, newItem]);
     setEditingItemId(newId);
@@ -610,8 +701,11 @@ export default function ScanMeal() {
                   <span className="cal-number">{result.totals.calories}</span>
                   <span className="cal-unit">kcal</span>
                 </div>
+                <div style={{ fontSize: "0.78rem", color: "#9ca3af", marginTop: -4 }}>
+                  Estimated range: <strong>{result.totals.calorieRange.min}–{result.totals.calorieRange.max} kcal</strong>
+                </div>
 
-                <div className="macros-triple-pill">
+                <div className="macros-triple-pill" style={{ flexWrap: "wrap" }}>
                   <div className="macro-chip protein">
                     <strong>{result.totals.protein_g}g</strong>
                     <span>Protein</span>
@@ -624,6 +718,27 @@ export default function ScanMeal() {
                     <strong>{result.totals.fat_g}g</strong>
                     <span>Fat</span>
                   </div>
+                  <div className="macro-chip" style={{ borderColor: "rgba(132, 204, 22, 0.35)" }}>
+                    <strong>{result.totals.fiber_g}g</strong>
+                    <span>Fiber</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Preparation Style Switcher */}
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap", padding: "8px 12px", borderRadius: 12, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                <span style={{ fontSize: "0.78rem", color: "#9ca3af", fontWeight: 600 }}>Preparation:</span>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  {(Object.keys(PREP_STYLE_LABELS) as PreparationStyle[]).map((style) => (
+                    <button
+                      key={style}
+                      type="button"
+                      className={`btn-mult ${result.prepStyle === style ? "active" : ""}`}
+                      onClick={() => handlePrepStyleChange(style)}
+                    >
+                      {PREP_STYLE_LABELS[style]}
+                    </button>
+                  ))}
                 </div>
               </div>
 
@@ -655,12 +770,22 @@ export default function ScanMeal() {
                       <div key={item.id} className="food-row-item" style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8, flexWrap: "wrap" }}>
                           <div className="food-info-col">
-                            <div className="food-title-line">
+                            <div className="food-title-line" style={{ flexWrap: "wrap", gap: 6 }}>
                               <span className="food-name">{item.name}</span>
-                              <span className="food-grams-badge">{item.currentGrams}g</span>
+                              <span className="food-grams-badge">
+                                {item.currentGrams}g {item.weightSource === "measured" ? "measured" : "est."}
+                              </span>
+                              <span style={{ fontSize: "0.7rem", color: "#bef264", fontWeight: 600 }}>
+                                {item.caloriePct}% of meal
+                              </span>
                             </div>
                             <div className="food-macros-line">
-                              <strong>{item.calories} kcal</strong> • P: {item.protein_g}g • C: {item.carbs_g}g • F: {item.fat_g}g
+                              <strong>{item.calories} kcal</strong> ({item.calorieRange.min}–{item.calorieRange.max}) • P: {item.protein_g}g • C: {item.carbs_g}g • F: {item.fat_g}g • Fib: {item.fiber_g}g
+                            </div>
+                            <div style={{ fontSize: "0.7rem", color: "#9ca3af", marginTop: 2 }}>
+                              {item.isCatalogVerified ? "✓ IFCT/USDA calibrated" : "AI macro estimate"}
+                              {item.estimatedOilG > 0 ? ` • ~${item.estimatedOilG}g oil/ghee` : ""}
+                              {item.confidence !== "high" ? ` • ${item.confidence} confidence` : ""}
                             </div>
                           </div>
 
@@ -694,6 +819,32 @@ export default function ScanMeal() {
                             )}
                           </div>
                         </div>
+
+                        {item.alternatives.length > 0 && !isEditing && (
+                          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", paddingTop: 4 }}>
+                            <span style={{ fontSize: "0.72rem", color: "#9ca3af" }}>
+                              {item.confidence === "high" ? "Similar:" : "Did you mean:"}
+                            </span>
+                            {item.alternatives.map((alt) => (
+                              <button
+                                key={alt}
+                                type="button"
+                                onClick={() => handleSelectAlternative(item.id, alt)}
+                                style={{
+                                  padding: "3px 8px",
+                                  borderRadius: 999,
+                                  border: "1px solid rgba(132, 204, 22, 0.3)",
+                                  background: "rgba(132, 204, 22, 0.08)",
+                                  color: "#d9f99d",
+                                  fontSize: "0.72rem",
+                                  cursor: "pointer",
+                                }}
+                              >
+                                {alt}
+                              </button>
+                            ))}
+                          </div>
+                        )}
 
                         {isEditing && (
                           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(95px, 1fr))", gap: 6, paddingTop: 6, borderTop: "1px dashed rgba(255,255,255,0.12)" }}>
@@ -850,6 +1001,19 @@ export default function ScanMeal() {
           }
           setError(null);
           await refreshAllowance();
+        }}
+      />
+      {/* ── Smart Scan Cooldown & Modular Ad Screen (never blocks completed results) ── */}
+      <ScanCooldownOverlay
+        state={step === "capture" ? cooldownState : null}
+        hasPreservedPhoto={Boolean(pendingScan)}
+        onClose={() => setCooldownState(null)}
+        onReadyToScan={() => {
+          const saved = pendingScan;
+          setCooldownState(null);
+          if (saved) {
+            processMealScan(saved.base64, saved.previewUrl);
+          }
         }}
       />
     </div>

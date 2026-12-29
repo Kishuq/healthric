@@ -5,7 +5,6 @@ import {
   applyReferralCode,
   getScanAllowance,
   REFERRAL_BONUS_INVITER,
-  REFERRAL_BONUS_FRIEND,
 } from "../lib/referralEngine";
 import Button from "./Button";
 import "./InviteModal.css";

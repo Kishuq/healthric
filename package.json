@@ -8,7 +8,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "deploy:edge": "node scripts/deploy-edge.mjs",
-    "test:edge": "node scripts/test-edge.mjs"
+    "test:edge": "node scripts/test-edge.mjs",
+    "test:nutrition": "node scripts/test-indian-nutrition.mjs",
+    "test:scheduler": "node scripts/test-scan-scheduler.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",
